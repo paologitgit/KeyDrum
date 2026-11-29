@@ -308,6 +308,7 @@
 // ---------- Konfiguration ----------
 const API_URL = 'api.php';          // Pfad zur PHP-API
 const API_VERSION_NEEDED = 10;      // muss zu API_VERSION in api.php passen
+const APP_VERSION = '29.11.2026';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
 const DEFAULT_EXERCISES = ['Deadlift', 'Latzug', 'Sitting Row', 'Pull-up', 'Bankdrücken',
   'Bizeps', 'Schulter seitlich', 'Rücken', 'Butterfly reverse', 'Fahrradfahren:cardio', 'Joggen:cardio'];
 
@@ -2029,7 +2030,8 @@ async function showSettings() {
       ${store === SyncStore ? '<button id="syncNow" style="width:100%;margin-bottom:10px">Jetzt abgleichen</button>' : ''}
       <button class="primary" id="exportCsv" style="width:100%">Als CSV exportieren</button>
       <p class="muted hint">Eine Zeile pro Satz, mit Datum, Dauer, Tagesform und Körpergewicht. Lässt sich in Excel oder Numbers öffnen und dient als Sicherung.</p>
-    </div>`;
+    </div>
+    <p class="muted" style="text-align:center;margin:18px 0 0">App-Version vom ${APP_VERSION}</p>`;
   app.querySelectorAll('input[name="rest"]').forEach(r => r.onchange = () => { settings.rest = Number(r.value); saveSettings(); toast(settings.rest ? `Pause: ${fmtClock(settings.rest)} min` : 'Pausentimer aus'); });
   app.querySelectorAll('input[name="overdue"]').forEach(r => r.onchange = () => { settings.overdue = Number(r.value); saveSettings(); toast(`Übersicht: letzte ${settings.overdue} Trainings`); });
   app.querySelectorAll('input[name="step"]').forEach(r => r.onchange = () => { settings.step = Number(r.value); saveSettings(); toast(`Steigerung: ${fmtW(settings.step)} kg`); });
