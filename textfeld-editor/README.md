@@ -1,0 +1,17 @@
+# Textfeld-Editor
+
+Eigenständiges HTML-Werkzeug zum Gestalten von Textfeldern mit freien Schriften
+und Export als SVG oder PDF.
+
+**Verwendung:** `textfeld-editor.html` im Browser öffnen (Doppelklick genügt).
+Für den Schriftenkatalog ist eine Internetverbindung nötig; eigene Schriften
+(TTF/OTF/WOFF) funktionieren auch offline.
+
+- Schriften: Fontsource (alle Google Fonts und weitere Open-Source-Schriften)
+- Pro Textfeld: Schrift, Schnitt, Grösse (pt), Zeilenabstand, Laufweite, Ausrichtung, Farbe, Position, Breite
+- Export SVG: Text in Kurven oder als editierbarer Text mit eingebetteten Schriften
+- Export PDF: durchsuchbarer Text mit eingebetteten Schriften oder Text in Kurven
+- Projekte werden automatisch im Browser gesichert und lassen sich als `.json` speichern
+
+**Entwicklung:** Quelltext in `src/editor.html`, Bibliotheken (opentype.js 1.3.4,
+jsPDF 2.5.2) in `vendor/`. Mit `./build.sh` wird `textfeld-editor.html` neu erzeugt.

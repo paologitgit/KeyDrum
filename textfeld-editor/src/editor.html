@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Textfeld-Editor</title>
+<style>
+  :root {
+    --bg: #eceef1; --panel: #ffffff; --line: #d7dbe0; --text: #1f2328; --muted: #667085;
+    --accent: #2563eb; --accent-soft: #e8efff; --danger: #c0352b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 15px; margin: 0 12px 0 0; font-weight: 600; }
+  header .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+  header .grow { flex: 1; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { background: #f5f6f8; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #1d4fd0; }
+  button.danger { color: var(--danger); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.icon { padding: 5px 8px; min-width: 30px; }
+  select, input[type=text], input[type=number], textarea { border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: #fff; width: 100%; }
+  input[type=color] { width: 100%; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  textarea { resize: vertical; min-height: 90px; }
+  main { display: grid; grid-template-columns: 330px 1fr; min-height: 0; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 10px 12px 40px; }
+  section { border-bottom: 1px solid var(--line); padding: 10px 0 14px; }
+  section:last-child { border-bottom: 0; }
+  section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .row.one { grid-template-columns: 1fr; }
+  label { display: block; }
+  label > span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); }
+  #fieldList { list-style: none; margin: 0 0 8px; padding: 0; border: 1px solid var(--line); border-radius: 6px; max-height: 180px; overflow-y: auto; }
+  #fieldList li { padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #fieldList li:last-child { border-bottom: 0; }
+  #fieldList li.on { background: var(--accent-soft); color: var(--accent); }
+  #fieldList li small { color: var(--muted); margin-left: 6px; }
+  #fieldList li.empty { color: var(--muted); cursor: default; }
+  .hint { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
+  .status { font-size: 11px; color: var(--muted); min-height: 16px; }
+  .status.err { color: var(--danger); }
+  #stage { overflow: auto; position: relative; padding: 40px; display: grid; place-items: start center; }
+  #paper { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.08); display: block; user-select: none; touch-action: none; }
+  .field-hit { fill: transparent; cursor: move; }
+  .field-frame { fill: none; stroke: #9aa4b2; stroke-dasharray: 1.2 1.2; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .field-sel { fill: none; stroke: var(--accent); vector-effect: non-scaling-stroke; pointer-events: none; }
+  .handle { fill: #fff; stroke: var(--accent); vector-effect: non-scaling-stroke; cursor: ew-resize; }
+  .placeholder { fill: #f1f3f5; }
+  .placeholder-text { font: 3px system-ui, sans-serif; fill: #8a94a3; }
+  .placeholder-text.err { fill: var(--danger); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; bottom: 16px; right: 16px; background: #1f2328; color: #fff; padding: 8px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 420px; }
+  .toast.show { opacity: .95; }
+  .check { display: flex; align-items: center; gap: 6px; }
+  .check input { width: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Textfeld-Editor</h1>
+  <button id="btnNew" title="Neues, leeres Projekt">Neu</button>
+  <button id="btnOpen" title="Gespeichertes Projekt (.json) öffnen">Öffnen …</button>
+  <button id="btnSave" title="Projekt als .json-Datei speichern">Speichern</button>
+  <input id="fileProject" type="file" accept=".json,application/json" class="hidden">
+  <span class="sep"></span>
+  <label class="check" title="Gestrichelte Rahmen aller Textfelder anzeigen"><input type="checkbox" id="chkFrames" checked> Rahmen</label>
+  <select id="zoom" style="width:auto">
+    <option value="fit">Einpassen</option>
+    <option value="0.5">50 %</option>
+    <option value="0.75">75 %</option>
+    <option value="1">100 %</option>
+    <option value="1.5">150 %</option>
+    <option value="2">200 %</option>
+  </select>
+  <span class="grow"></span>
+  <label class="check" title="Text bleibt im SVG als Text erhalten; die Schriften werden eingebettet. Ohne diese Option wird der Text in Kurven umgewandelt."><input type="checkbox" id="chkSvgText"> SVG mit editierbarem Text</label>
+  <button id="btnSvg" class="primary">SVG exportieren</button>
+  <label class="check" title="Text bleibt im PDF markier- und durchsuchbar. Ohne diese Option wird der Text in Kurven umgewandelt (exakt wie in der Vorschau)."><input type="checkbox" id="chkPdfText" checked> PDF mit Text</label>
+  <button id="btnPdf" class="primary">PDF exportieren</button>
+</header>
+
+<main>
+  <aside>
+    <section>
+      <h2>Seite</h2>
+      <div class="row">
+        <label><span>Format</span>
+          <select id="pageFormat">
+            <option value="A3">A3</option>
+            <option value="A4" selected>A4</option>
+            <option value="A5">A5</option>
+            <option value="A6">A6</option>
+            <option value="Letter">US Letter</option>
+            <option value="custom">Eigenes Format</option>
+          </select>
+        </label>
+        <label><span>Ausrichtung</span>
+          <select id="pageOrient">
+            <option value="portrait">Hochformat</option>
+            <option value="landscape">Querformat</option>
+          </select>
+        </label>
+      </div>
+      <div class="row three">
+        <label><span>Breite (mm)</span><input type="number" id="pageW" min="10" max="2000" step="1"></label>
+        <label><span>Höhe (mm)</span><input type="number" id="pageH" min="10" max="2000" step="1"></label>
+        <label><span>Hintergrund</span><input type="color" id="pageBg"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="pageBgExport"> Hintergrundfarbe mit exportieren</label>
+    </section>
+
+    <section>
+      <h2>Textfelder</h2>
+      <ul id="fieldList"></ul>
+      <div class="btns">
+        <button id="btnAdd" class="primary">+ Neues Textfeld</button>
+        <button id="btnDup" title="Ausgewähltes Textfeld duplizieren">Duplizieren</button>
+        <button id="btnDel" class="danger" title="Ausgewähltes Textfeld löschen (Entf)">Löschen</button>
+      </div>
+      <div class="btns" style="margin-top:6px">
+        <button id="btnUp" class="icon" title="Eine Ebene nach vorne">▲</button>
+        <button id="btnDown" class="icon" title="Eine Ebene nach hinten">▼</button>
+      </div>
+    </section>
+
+    <section id="props">
+      <h2>Ausgewähltes Textfeld</h2>
+      <div id="noSel" class="hint">Bitte wählen Sie ein Textfeld aus oder legen Sie ein neues an.</div>
+      <div id="propForm">
+        <label class="row one"><span>Text</span><textarea id="pText" spellcheck="true"></textarea></label>
+
+        <div class="row">
+          <label><span>Kategorie</span>
+            <select id="pCategory">
+              <option value="">Alle Schriften</option>
+              <option value="serif">Serif</option>
+              <option value="sans-serif">Sans Serif</option>
+              <option value="display">Display</option>
+              <option value="handwriting">Handschrift</option>
+              <option value="monospace">Monospace</option>
+              <option value="upload">Eigene Schriften</option>
+            </select>
+          </label>
+          <label><span>Schnitt</span><select id="pVariant"></select></label>
+        </div>
+        <label class="row one"><span>Schrift (Namen eintippen oder auswählen)</span>
+          <input type="text" id="pFamily" list="familyList" autocomplete="off">
+        </label>
+        <datalist id="familyList"></datalist>
+        <div id="fontStatus" class="status"></div>
+
+        <div class="row three">
+          <label><span>Grösse (pt)</span><input type="number" id="pSize" min="1" max="999" step="0.5"></label>
+          <label><span>Zeilenabstand</span><input type="number" id="pLine" min="0.5" max="5" step="0.05"></label>
+          <label><span>Laufweite</span><input type="number" id="pTrack" min="-200" max="1000" step="5" title="In Tausendstel der Schriftgrösse (wie in InDesign)"></label>
+        </div>
+        <div class="row">
+          <label><span>Ausrichtung</span>
+            <div class="seg" id="pAlign">
+              <button data-a="left" title="Linksbündig">Links</button>
+              <button data-a="center" title="Zentriert">Mitte</button>
+              <button data-a="right" title="Rechtsbündig">Rechts</button>
+            </div>
+          </label>
+          <label><span>Farbe</span><input type="color" id="pColor"></label>
+        </div>
+        <div class="row three">
+          <label><span>X (mm)</span><input type="number" id="pX" step="0.5"></label>
+          <label><span>Y (mm)</span><input type="number" id="pY" step="0.5"></label>
+          <label><span>Breite (mm)</span><input type="number" id="pW" min="5" step="0.5"></label>
+        </div>
+        <p class="hint">Felder lassen sich in der Vorschau mit der Maus verschieben; der Griff am rechten Rand ändert die Breite. Pfeiltasten verschieben um 1 mm (mit Umschalt um 10 mm).</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Schriften</h2>
+      <p class="hint" id="catalogStatus">Schriftenkatalog wird geladen …</p>
+      <div class="btns" style="margin-top:6px">
+        <button id="btnUpload">Eigene Schrift hochladen …</button>
+        <input id="fileFont" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" multiple class="hidden">
+      </div>
+      <p class="hint">Freie Schriften (Google Fonts und weitere Open-Source-Schriften) über <a href="https://fontsource.org" target="_blank" rel="noopener">Fontsource</a>. Eigene Schriften werden im Projekt mitgespeichert. Bitte beachten Sie die Lizenz der jeweiligen Schrift.</p>
+    </section>
+  </aside>
+
+  <div id="stage"><svg id="paper" xmlns="http://www.w3.org/2000/svg"></svg></div>
+</main>
+<div class="toast" id="toast"></div>
+
+<!--LIB:OPENTYPE-->
+<!--LIB:JSPDF-->
+<script>
+'use strict';
+/* =========================================================================
+   Konstanten & Hilfsfunktionen
+   ========================================================================= */
+const PT = 25.4 / 72;                 // 1 pt in mm
+const PX_PER_MM = 96 / 25.4;          // Bildschirm bei 100 %
+const API = 'https://api.fontsource.org/v1/fonts';
+const STORAGE_KEY = 'textfeld-editor-projekt-v1';
+const FORMATS = { A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148], Letter: [215.9, 279.4] };
+const WEIGHT_NAMES = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
+const $ = (id) => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const uid = () => 'f' + Math.random().toString(36).slice(2, 9);
+const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function variantLabel(weight, style) {
+  return (WEIGHT_NAMES[weight] || weight) + (style === 'italic' ? ' Italic' : '') + ' (' + weight + ')';
+}
+function toast(msg, ms = 3500) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
+}
+function bufToBase64(buf) {
+  const bytes = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function base64ToBuf(b64) {
+  const s = atob(b64); const bytes = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return bytes.buffer;
+}
+function fontFormat(buf) {
+  const v = new DataView(buf); const tag = v.getUint32(0);
+  if (tag === 0x00010000 || tag === 0x74727565) return 'ttf';   // TrueType
+  if (tag === 0x4F54544F) return 'otf';                          // 'OTTO' (CFF)
+  if (tag === 0x774F4646) return 'woff';
+  if (tag === 0x774F4632) return 'woff2';
+  return 'unknown';
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function safeName(s) { return (s || 'export').replace(/[^\wäöüÄÖÜß\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'export'; }
+
+/* =========================================================================
+   Zustand
+   ========================================================================= */
+let state = defaultState();
+let selectedId = state.fields[0] ? state.fields[0].id : null;
+
+function defaultState() {
+  return {
+    page: { format: 'A4', orient: 'portrait', w: 210, h: 297, bg: '#ffffff', bgExport: false },
+    fields: [
+      { id: uid(), text: 'Überschrift', font: { source: 'fontsource', id: 'playfair-display', family: 'Playfair Display', weight: 700, style: 'normal' },
+        size: 36, lineHeight: 1.15, tracking: 0, align: 'left', color: '#1f2328', x: 20, y: 25, w: 170 },
+      { id: uid(), text: 'Dies ist ein Textfeld. Schrift, Schnitt und Grösse lassen sich für jedes Feld einzeln festlegen.\n\nDoppelte Zeilenumbrüche erzeugen Leerzeilen.',
+        font: { source: 'fontsource', id: 'roboto', family: 'Roboto', weight: 400, style: 'normal' },
+        size: 12, lineHeight: 1.4, tracking: 0, align: 'left', color: '#1f2328', x: 20, y: 50, w: 120 },
+    ],
+    uploads: {},   // id -> { family, base64 }
+  };
+}
+function sel() { return state.fields.find(f => f.id === selectedId) || null; }
+
+/* =========================================================================
+   Schriftenkatalog & Laden der Schriftdateien
+   ========================================================================= */
+let catalog = [];              // [{id, family, category, weights, styles, subsets, source}]
+const metaCache = {};          // fontsource id -> Promise<detail>
+const fontCache = {};          // key -> {status, font, buffer, format, error, promise}
+
+const fontKey = (f) => f.source + ':' + f.id + ':' + f.weight + ':' + f.style;
+
+async function loadCatalog() {
+  try {
+    const res = await fetch(API);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const list = await res.json();
+    catalog = list
+      .filter(f => (f.subsets || []).includes('latin'))
+      .map(f => ({ id: f.id, family: f.family, category: f.category, weights: f.weights, styles: f.styles, source: 'fontsource' }))
+      .sort((a, b) => a.family.localeCompare(b.family));
+    $('catalogStatus').textContent = catalog.length + ' freie Schriften verfügbar.';
+  } catch (e) {
+    $('catalogStatus').textContent = 'Der Schriftenkatalog konnte nicht geladen werden (keine Internetverbindung?). Eigene Schriften lassen sich weiterhin hochladen.';
+    $('catalogStatus').classList.add('status', 'err');
+  }
+  addUploadsToCatalog();
+  fillFamilyList();
+  renderProps();
+}
+function addUploadsToCatalog() {
+  catalog = catalog.filter(c => c.source !== 'upload');
+  for (const [id, u] of Object.entries(state.uploads)) {
+    catalog.push({ id, family: u.family + ' (eigene)', realFamily: u.family, category: 'upload', weights: [u.weight || 400], styles: [u.style || 'normal'], source: 'upload' });
+  }
+}
+function fillFamilyList() {
+  const cat = $('pCategory').value;
+  const dl = $('familyList');
+  const items = catalog.filter(c => !cat || c.category === cat);
+  dl.innerHTML = items.map(c => '<option value="' + esc(c.family) + '"></option>').join('');
+}
+function findCatalog(font) {
+  return catalog.find(c => c.source === font.source && c.id === font.id) || null;
+}
+
+function fontsourceMeta(id) {
+  if (!metaCache[id]) {
+    metaCache[id] = fetch(API + '/' + encodeURIComponent(id)).then(r => {
+      if (!r.ok) throw new Error('Schrift „' + id + '“ nicht gefunden');
+      return r.json();
+    });
+    metaCache[id].catch(() => delete metaCache[id]);
+  }
+  return metaCache[id];
+}
+
+async function fetchFontBuffer(font) {
+  if (font.source === 'upload') {
+    const u = state.uploads[font.id];
+    if (!u) throw new Error('Eigene Schrift fehlt – bitte erneut hochladen');
+    return base64ToBuf(u.base64);
+  }
+  const meta = await fontsourceMeta(font.id);
+  const byStyle = meta.variants && meta.variants[font.weight] && meta.variants[font.weight][font.style];
+  if (!byStyle) throw new Error('Schnitt nicht verfügbar');
+  const subset = byStyle.latin || byStyle[meta.defSubset] || Object.values(byStyle)[0];
+  const urls = [subset.url.ttf, subset.url.woff].filter(Boolean);
+  let lastErr;
+  for (const url of urls) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.arrayBuffer();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('Keine Schriftdatei gefunden');
+}
+
+function ensureFont(font) {
+  const key = fontKey(font);
+  let e = fontCache[key];
+  if (e) return e;
+  e = fontCache[key] = { status: 'loading' };
+  e.promise = fetchFontBuffer(font).then(buf => {
+    const fmt = fontFormat(buf);
+    if (fmt === 'woff2') throw new Error('WOFF2 wird nicht unterstützt – bitte TTF, OTF oder WOFF verwenden');
+    e.font = opentype.parse(buf);
+    e.buffer = buf; e.format = fmt; e.status = 'ready';
+  }).catch(err => {
+    e.status = 'error'; e.error = err.message || String(err);
+  }).finally(() => { render(); renderFontStatus(); });
+  return e;
+}
+
+/* =========================================================================
+   Satz (Zeilenumbruch & Positionen) – gemeinsam für Vorschau, SVG und PDF
+   ========================================================================= */
+function layoutField(f) {
+  const e = ensureFont(f.font);
+  if (e.status !== 'ready') return { status: e.status, error: e.error, height: Math.max(10, f.size * PT * f.lineHeight) };
+  const font = e.font;
+  const size = f.size * PT;                       // Schriftgrösse in mm
+  const scale = size / font.unitsPerEm;
+  const opts = { kerning: true, tracking: f.tracking || 0 };
+  const trackMm = (f.tracking || 0) / 1000 * size;
+  const measure = (s) => s ? font.getAdvanceWidth(s, size, opts) - trackMm : 0;
+
+  const lines = [];
+  for (const para of String(f.text).split('\n')) {
+    const words = para.split(' ');
+    let cur = null;
+    for (const w of words) {
+      if (cur === null) { cur = w; continue; }
+      const test = cur + ' ' + w;
+      if (measure(test) <= f.w + 1e-6) cur = test;
+      else { lines.push(cur); cur = w; }
+    }
+    lines.push(cur === null ? '' : cur);
+  }
+  const asc = font.ascender * scale;
+  const desc = font.descender * scale;            // negativ
+  const lineH = size * f.lineHeight;
+  const out = lines.map((text, i) => {
+    const width = measure(text);
+    let x = f.x;
+    if (f.align === 'center') x = f.x + (f.w - width) / 2;
+    else if (f.align === 'right') x = f.x + f.w - width;
+    const baseline = f.y + asc + i * lineH;
+    return { text, x, baseline, width };
+  });
+  const height = (lines.length - 1) * lineH + asc - desc;
+  return { status: 'ready', font, entry: e, size, opts, trackMm, lines: out, height };
+}
+
+function linePath(L, lay) {
+  return lay.font.getPath(L.text, L.x, L.baseline, lay.size, lay.opts);
+}
+
+/* =========================================================================
+   Vorschau
+   ========================================================================= */
+const paper = $('paper');
+let zoom = 'fit';
+
+function pxPerMm() {
+  if (zoom !== 'fit') return PX_PER_MM * zoom;
+  const st = $('stage');
+  const availW = st.clientWidth - 80, availH = st.clientHeight - 80;
+  return Math.max(0.5, Math.min(availW / state.page.w, availH / state.page.h));
+}
+
+function render() {
+  const p = state.page;
+  const k = pxPerMm();
+  paper.setAttribute('viewBox', '0 0 ' + p.w + ' ' + p.h);
+  paper.setAttribute('width', p.w * k);
+  paper.setAttribute('height', p.h * k);
+  paper.style.background = p.bg;
+  const showFrames = $('chkFrames').checked;
+  const hs = 7 / k;   // Grifflänge in mm (7 px)
+  let html = '';
+  for (const f of state.fields) {
+    const lay = layoutField(f);
+    const h = lay.height;
+    html += '<g data-id="' + f.id + '">';
+    if (lay.status === 'ready') {
+      const d = lay.lines.map(L => linePath(L, lay).toPathData(3)).join('');
+      html += '<path d="' + d + '" fill="' + esc(f.color) + '"/>';
+    } else {
+      html += '<rect class="placeholder" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + h + '"/>';
+      const msg = lay.status === 'error' ? 'Fehler: ' + lay.error : 'Schrift wird geladen …';
+      html += '<text class="placeholder-text' + (lay.status === 'error' ? ' err' : '') + '" x="' + (f.x + 1) + '" y="' + (f.y + 4) + '">' + esc(msg) + '</text>';
+    }
+    if (showFrames && f.id !== selectedId) html += '<rect class="field-frame" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + h + '"/>';
+    html += '<rect class="field-hit" data-act="move" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + h + '"/>';
+    if (f.id === selectedId) {
+      html += '<rect class="field-sel" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + h + '"/>';
+      html += '<rect class="handle" data-act="resize" x="' + (f.x + f.w - hs / 3) + '" y="' + (f.y + h / 2 - hs) + '" width="' + (hs * 2 / 3) + '" height="' + (hs * 2) + '" rx="' + (hs / 4) + '"/>';
+    }
+    html += '</g>';
+  }
+  paper.innerHTML = html;
+}
+
+/* Maus / Touch: Verschieben und Breite ändern */
+let drag = null;
+function toMm(evt) {
+  const pt = paper.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+  return pt.matrixTransform(paper.getScreenCTM().inverse());
+}
+paper.addEventListener('pointerdown', (evt) => {
+  const g = evt.target.closest('g[data-id]');
+  if (!g) { selectField(null); return; }
+  const f = state.fields.find(x => x.id === g.dataset.id);
+  if (!f) return;
+  if (selectedId !== f.id) selectField(f.id);
+  const act = evt.target.dataset.act;
+  if (!act) return;
+  const p = toMm(evt);
+  drag = { act, f, start: p, x: f.x, y: f.y, w: f.w };
+  paper.setPointerCapture(evt.pointerId);
+  evt.preventDefault();
+});
+paper.addEventListener('pointermove', (evt) => {
+  if (!drag) return;
+  const p = toMm(evt);
+  const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+  if (drag.act === 'move') { drag.f.x = round(drag.x + dx, 1); drag.f.y = round(drag.y + dy, 1); }
+  else { drag.f.w = Math.max(5, round(drag.w + dx, 1)); }
+  render(); syncGeometryInputs();
+});
+const endDrag = () => { if (drag) { drag = null; changed(false); } };
+paper.addEventListener('pointerup', endDrag);
+paper.addEventListener('pointercancel', endDrag);
+
+document.addEventListener('keydown', (evt) => {
+  const tag = (evt.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  const f = sel(); if (!f) return;
+  const step = evt.shiftKey ? 10 : 1;
+  const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+  if (moves[evt.key]) {
+    f.x = round(f.x + moves[evt.key][0], 1); f.y = round(f.y + moves[evt.key][1], 1);
+    evt.preventDefault(); changed();
+  } else if (evt.key === 'Delete' || evt.key === 'Backspace') {
+    evt.preventDefault(); deleteField();
+  }
+});
+
+/* =========================================================================
+   Seitenleiste
+   ========================================================================= */
+function renderFieldList() {
+  const ul = $('fieldList');
+  if (!state.fields.length) { ul.innerHTML = '<li class="empty">Noch keine Textfelder</li>'; return; }
+  // Oberste Ebene zuerst anzeigen
+  ul.innerHTML = state.fields.slice().reverse().map(f => {
+    const label = (f.text.split('\n')[0] || '(leer)').slice(0, 40);
+    return '<li data-id="' + f.id + '" class="' + (f.id === selectedId ? 'on' : '') + '">' + esc(label) +
+      '<small>' + esc(f.font.family) + ', ' + f.size + ' pt</small></li>';
+  }).join('');
+}
+$('fieldList').addEventListener('click', (evt) => {
+  const li = evt.target.closest('li[data-id]'); if (li) selectField(li.dataset.id);
+});
+
+function selectField(id) {
+  selectedId = id;
+  renderFieldList(); renderProps(); render();
+}
+
+function renderProps() {
+  const f = sel();
+  $('noSel').classList.toggle('hidden', !!f);
+  $('propForm').classList.toggle('hidden', !f);
+  ['btnDup', 'btnDel', 'btnUp', 'btnDown'].forEach(b => $(b).disabled = !f);
+  if (!f) return;
+  if (document.activeElement !== $('pText')) $('pText').value = f.text;
+  const c = findCatalog(f.font);
+  if (document.activeElement !== $('pFamily')) $('pFamily').value = c ? c.family : f.font.family;
+  fillVariants(f);
+  $('pSize').value = f.size; $('pLine').value = f.lineHeight; $('pTrack').value = f.tracking;
+  $('pColor').value = f.color;
+  document.querySelectorAll('#pAlign button').forEach(b => b.classList.toggle('on', b.dataset.a === f.align));
+  syncGeometryInputs();
+  renderFontStatus();
+}
+function syncGeometryInputs() {
+  const f = sel(); if (!f) return;
+  for (const [id, key] of [['pX', 'x'], ['pY', 'y'], ['pW', 'w']]) if (document.activeElement !== $(id)) $(id).value = f[key];
+}
+function fillVariants(f) {
+  const c = findCatalog(f.font);
+  const weights = c ? c.weights : [f.font.weight];
+  const styles = c ? c.styles : [f.font.style];
+  const opts = [];
+  for (const w of weights) for (const s of ['normal', 'italic']) if (styles.includes(s)) opts.push([w, s]);
+  if (!opts.some(([w, s]) => w === f.font.weight && s === f.font.style)) opts.push([f.font.weight, f.font.style]);
+  $('pVariant').innerHTML = opts.map(([w, s]) =>
+    '<option value="' + w + '|' + s + '"' + (w === f.font.weight && s === f.font.style ? ' selected' : '') + '>' + variantLabel(w, s) + '</option>').join('');
+}
+function renderFontStatus() {
+  const f = sel(); const el = $('fontStatus');
+  if (!f) return;
+  const e = fontCache[fontKey(f.font)];
+  el.classList.remove('err');
+  if (!e || e.status === 'loading') el.textContent = 'Schrift wird geladen …';
+  else if (e.status === 'error') { el.textContent = 'Fehler: ' + e.error; el.classList.add('err'); }
+  else el.textContent = f.font.family + ' · ' + variantLabel(f.font.weight, f.font.style) + ' · ' + (e.format || '').toUpperCase();
+}
+
+/* Eingaben */
+$('pText').addEventListener('input', () => { const f = sel(); if (!f) return; f.text = $('pText').value; changed(); renderFieldList(); });
+$('pCategory').addEventListener('change', fillFamilyList);
+$('pFamily').addEventListener('change', applyFamily);
+$('pFamily').addEventListener('keydown', (e) => { if (e.key === 'Enter') applyFamily(); });
+function applyFamily() {
+  const f = sel(); if (!f) return;
+  const name = $('pFamily').value.trim().toLowerCase();
+  const c = catalog.find(x => x.family.toLowerCase() === name) || catalog.find(x => x.family.toLowerCase().startsWith(name));
+  if (!c) { $('fontStatus').textContent = 'Keine Schrift mit diesem Namen gefunden.'; $('fontStatus').classList.add('err'); return; }
+  // nächstgelegenen Schnitt wählen
+  const weight = c.weights.reduce((best, w) => Math.abs(w - f.font.weight) < Math.abs(best - f.font.weight) ? w : best, c.weights[0]);
+  const style = c.styles.includes(f.font.style) ? f.font.style : c.styles[0];
+  f.font = { source: c.source, id: c.id, family: c.realFamily || c.family, weight, style };
+  $('pFamily').value = c.family;
+  changed(); renderProps(); renderFieldList();
+}
+$('pVariant').addEventListener('change', () => {
+  const f = sel(); if (!f) return;
+  const [w, s] = $('pVariant').value.split('|');
+  f.font = Object.assign({}, f.font, { weight: +w, style: s });
+  changed(); renderFontStatus();
+});
+const numInput = (id, key, min) => $(id).addEventListener('input', () => {
+  const f = sel(); if (!f) return;
+  const v = parseFloat($(id).value); if (!isFinite(v)) return;
+  f[key] = min !== undefined ? Math.max(min, v) : v;
+  changed(); if (key === 'size') renderFieldList();
+});
+numInput('pSize', 'size', 1); numInput('pLine', 'lineHeight', 0.3); numInput('pTrack', 'tracking');
+numInput('pX', 'x'); numInput('pY', 'y'); numInput('pW', 'w', 5);
+$('pColor').addEventListener('input', () => { const f = sel(); if (!f) return; f.color = $('pColor').value; changed(); });
+$('pAlign').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); const f = sel(); if (!b || !f) return;
+  f.align = b.dataset.a; changed(); renderProps();
+});
+
+/* Feldverwaltung */
+$('btnAdd').addEventListener('click', () => {
+  const last = sel() || state.fields[state.fields.length - 1];
+  const f = {
+    id: uid(), text: 'Neuer Text',
+    font: last ? Object.assign({}, last.font) : { source: 'fontsource', id: 'roboto', family: 'Roboto', weight: 400, style: 'normal' },
+    size: last ? last.size : 14, lineHeight: last ? last.lineHeight : 1.3, tracking: 0, align: 'left',
+    color: last ? last.color : '#1f2328', x: 20, y: 20, w: Math.min(120, state.page.w - 40),
+  };
+  // unterhalb der bestehenden Felder platzieren, wenn möglich
+  const bottom = state.fields.reduce((m, x) => Math.max(m, x.y + layoutField(x).height), 0);
+  if (bottom + 10 < state.page.h - 20) f.y = round(bottom + 8, 1);
+  state.fields.push(f); selectField(f.id); changed();
+  $('pText').focus(); $('pText').select();
+});
+$('btnDup').addEventListener('click', () => {
+  const f = sel(); if (!f) return;
+  const c = JSON.parse(JSON.stringify(f)); c.id = uid(); c.x += 5; c.y += 5;
+  state.fields.splice(state.fields.indexOf(f) + 1, 0, c); selectField(c.id); changed();
+});
+function deleteField() {
+  const f = sel(); if (!f) return;
+  const i = state.fields.indexOf(f); state.fields.splice(i, 1);
+  const next = state.fields[Math.min(i, state.fields.length - 1)];
+  selectField(next ? next.id : null); changed();
+}
+$('btnDel').addEventListener('click', deleteField);
+function moveLayer(dir) {
+  const f = sel(); if (!f) return;
+  const i = state.fields.indexOf(f), j = i + dir;
+  if (j < 0 || j >= state.fields.length) return;
+  [state.fields[i], state.fields[j]] = [state.fields[j], state.fields[i]];
+  renderFieldList(); changed();
+}
+$('btnUp').addEventListener('click', () => moveLayer(1));
+$('btnDown').addEventListener('click', () => moveLayer(-1));
+
+/* Seite */
+function renderPage() {
+  const p = state.page;
+  $('pageFormat').value = p.format; $('pageOrient').value = p.orient;
+  $('pageW').value = p.w; $('pageH').value = p.h; $('pageBg').value = p.bg; $('pageBgExport').checked = !!p.bgExport;
+}
+function applyFormat() {
+  const p = state.page;
+  p.format = $('pageFormat').value; p.orient = $('pageOrient').value;
+  if (FORMATS[p.format]) {
+    const [a, b] = FORMATS[p.format];
+    [p.w, p.h] = p.orient === 'landscape' ? [b, a] : [a, b];
+  } else if ((p.orient === 'landscape') !== (p.w > p.h)) {
+    [p.w, p.h] = [p.h, p.w];
+  }
+  renderPage(); changed();
+}
+$('pageFormat').addEventListener('change', applyFormat);
+$('pageOrient').addEventListener('change', applyFormat);
+for (const [id, key] of [['pageW', 'w'], ['pageH', 'h']]) {
+  $(id).addEventListener('input', () => {
+    const v = parseFloat($(id).value); if (!isFinite(v) || v < 10) return;
+    state.page[key] = v; state.page.format = 'custom'; $('pageFormat').value = 'custom'; changed();
+  });
+}
+$('pageBg').addEventListener('input', () => { state.page.bg = $('pageBg').value; changed(); });
+$('pageBgExport').addEventListener('change', () => { state.page.bgExport = $('pageBgExport').checked; changed(); });
+
+/* Ansicht */
+$('zoom').addEventListener('change', () => { zoom = $('zoom').value === 'fit' ? 'fit' : parseFloat($('zoom').value); render(); });
+$('chkFrames').addEventListener('change', render);
+window.addEventListener('resize', () => { if (zoom === 'fit') render(); });
+
+/* =========================================================================
+   Speichern / Laden
+   ========================================================================= */
+let saveTimer = null;
+function changed(rerender = true) {
+  if (rerender) render();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) {
+      // zu gross (z. B. viele eigene Schriften): ohne eigene Schriften sichern
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, state, { uploads: {} }))); } catch (e2) { /* ignorieren */ }
+    }
+  }, 400);
+}
+function loadState(obj) {
+  const d = defaultState();
+  state = {
+    page: Object.assign(d.page, obj.page || {}),
+    fields: Array.isArray(obj.fields) ? obj.fields : [],
+    uploads: obj.uploads || {},
+  };
+  selectedId = state.fields[0] ? state.fields[0].id : null;
+  addUploadsToCatalog(); fillFamilyList();
+  renderPage(); renderFieldList(); renderProps(); render();
+}
+$('btnSave').addEventListener('click', () => {
+  const name = safeName(state.fields[0] && state.fields[0].text.split('\n')[0]);
+  download(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }), name + '.json');
+});
+$('btnOpen').addEventListener('click', () => $('fileProject').click());
+$('fileProject').addEventListener('change', async () => {
+  const file = $('fileProject').files[0]; if (!file) return;
+  try { loadState(JSON.parse(await file.text())); changed(false); toast('Projekt geöffnet.'); }
+  catch (e) { toast('Die Datei konnte nicht gelesen werden.'); }
+  $('fileProject').value = '';
+});
+$('btnNew').addEventListener('click', () => {
+  if (!confirm('Möchten Sie ein neues Projekt beginnen? Nicht gespeicherte Änderungen gehen verloren.')) return;
+  loadState({ page: state.page, fields: [], uploads: state.uploads }); changed();
+});
+
+/* Eigene Schriften */
+$('btnUpload').addEventListener('click', () => $('fileFont').click());
+$('fileFont').addEventListener('change', async () => {
+  let last = null;
+  for (const file of $('fileFont').files) {
+    try {
+      const buf = await file.arrayBuffer();
+      if (fontFormat(buf) === 'woff2') throw new Error('WOFF2 wird nicht unterstützt');
+      const font = opentype.parse(buf);
+      const names = font.names;
+      const pick = (n) => n && (n.de || n.en || Object.values(n)[0]);
+      const family = pick(names.preferredFamily) || pick(names.fontFamily) || file.name;
+      const sub = pick(names.preferredSubfamily) || pick(names.fontSubfamily) || '';
+      const weight = (font.tables.os2 && font.tables.os2.usWeightClass) || 400;
+      const style = /italic|oblique|kursiv/i.test(sub) ? 'italic' : 'normal';
+      const id = safeName(family + '-' + sub + '-' + file.name);
+      state.uploads[id] = { family: (family + ' ' + sub).trim(), weight, style, base64: bufToBase64(buf) };
+      last = id;
+    } catch (e) { toast('„' + file.name + '“ konnte nicht gelesen werden: ' + e.message); }
+  }
+  $('fileFont').value = '';
+  addUploadsToCatalog(); fillFamilyList();
+  if (last) {
+    const f = sel();
+    if (f) {
+      const u = state.uploads[last];
+      f.font = { source: 'upload', id: last, family: u.family, weight: u.weight, style: u.style };
+    }
+    changed(); renderProps(); renderFieldList();
+    toast('Schrift hinzugefügt' + (f ? ' und dem ausgewählten Feld zugewiesen.' : '.'));
+  }
+});
+
+/* =========================================================================
+   Export
+   ========================================================================= */
+async function allFontsReady() {
+  const entries = state.fields.map(f => ensureFont(f.font));
+  await Promise.all(entries.map(e => e.promise));
+  const bad = state.fields.filter(f => fontCache[fontKey(f.font)].status !== 'ready');
+  if (bad.length) throw new Error('Für ' + bad.length + ' Textfeld(er) konnte die Schrift nicht geladen werden.');
+}
+function exportName() { return safeName(state.fields[0] && state.fields[0].text.split('\n')[0]); }
+
+async function exportSVG() {
+  await allFontsReady();
+  const p = state.page;
+  const asText = $('chkSvgText').checked;
+  let defs = '', body = '';
+  if (p.bgExport) body += '<rect width="' + p.w + '" height="' + p.h + '" fill="' + p.bg + '"/>\n';
+  const embedded = {};
+  for (const f of state.fields) {
+    const lay = layoutField(f);
+    if (!asText) {
+      const d = lay.lines.map(L => linePath(L, lay).toPathData(3)).join('');
+      if (d) body += '<path fill="' + esc(f.color) + '" d="' + d + '"><title>' + esc(f.text) + '</title></path>\n';
+      continue;
+    }
+    const key = fontKey(f.font);
+    const fam = 'tf-' + key.replace(/[^a-z0-9]+/gi, '-');
+    if (!embedded[key]) {
+      const e = fontCache[key];
+      const fmt = { ttf: 'truetype', otf: 'opentype', woff: 'woff' }[e.format] || 'truetype';
+      const mime = { ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff' }[e.format] || 'font/ttf';
+      defs += '@font-face{font-family:"' + fam + '";src:url(data:' + mime + ';base64,' + bufToBase64(e.buffer) + ') format("' + fmt + '");}\n';
+      embedded[key] = true;
+    }
+    const sizeMm = round(f.size * PT, 4);
+    body += '<g font-family="' + fam + ', \'' + esc(f.font.family) + '\'" font-size="' + sizeMm + '" fill="' + esc(f.color) + '"' +
+      (f.tracking ? ' letter-spacing="' + round(lay.trackMm, 4) + '"' : '') + ' xml:space="preserve">\n';
+    for (const L of lay.lines) if (L.text) body += '  <text x="' + round(L.x, 3) + '" y="' + round(L.baseline, 3) + '">' + esc(L.text) + '</text>\n';
+    body += '</g>\n';
+  }
+  const svg = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' + p.w + 'mm" height="' + p.h + 'mm" viewBox="0 0 ' + p.w + ' ' + p.h + '">\n' +
+    (defs ? '<defs><style>\n' + defs + '</style></defs>\n' : '') + body + '</svg>\n';
+  download(new Blob([svg], { type: 'image/svg+xml' }), exportName() + '.svg');
+}
+
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); const n = m ? parseInt(m[1], 16) : 0;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function drawPathPdf(doc, path) {
+  let cx = 0, cy = 0, sx = 0, sy = 0, any = false;
+  for (const c of path.commands) {
+    if (c.type === 'M') { doc.moveTo(c.x, c.y); cx = sx = c.x; cy = sy = c.y; any = true; }
+    else if (c.type === 'L') { doc.lineTo(c.x, c.y); cx = c.x; cy = c.y; }
+    else if (c.type === 'C') { doc.curveTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y); cx = c.x; cy = c.y; }
+    else if (c.type === 'Q') {
+      const x1 = cx + 2 / 3 * (c.x1 - cx), y1 = cy + 2 / 3 * (c.y1 - cy);
+      const x2 = c.x + 2 / 3 * (c.x1 - c.x), y2 = c.y + 2 / 3 * (c.y1 - c.y);
+      doc.curveTo(x1, y1, x2, y2, c.x, c.y); cx = c.x; cy = c.y;
+    } else if (c.type === 'Z') { doc.close(); cx = sx; cy = sy; }
+  }
+  return any;
+}
+
+async function exportPDF() {
+  await allFontsReady();
+  const p = state.page;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: [p.w, p.h], orientation: p.w > p.h ? 'landscape' : 'portrait', compress: true });
+  doc.setProperties({ title: exportName(), creator: 'Textfeld-Editor' });
+  if (p.bgExport) { doc.setFillColor(...hexToRgb(p.bg)); doc.rect(0, 0, p.w, p.h, 'F'); }
+  const asText = $('chkPdfText').checked;
+  const registered = {};
+  let fallback = 0;
+  for (const f of state.fields) {
+    const lay = layoutField(f);
+    const key = fontKey(f.font);
+    const e = fontCache[key];
+    let useText = asText && e.format === 'ttf';
+    if (useText && !registered[key]) {
+      const name = 'F' + Object.keys(registered).length;
+      try {
+        doc.addFileToVFS(name + '.ttf', bufToBase64(e.buffer));
+        doc.addFont(name + '.ttf', name, 'normal', 'Identity-H');
+        registered[key] = name;
+      } catch (err) { registered[key] = null; }
+    }
+    if (useText && !registered[key]) useText = false;
+    const rgb = hexToRgb(f.color);
+    if (useText) {
+      doc.setFont(registered[key], 'normal');
+      doc.setFontSize(f.size);
+      doc.setTextColor(...rgb);
+      for (const L of lay.lines) {
+        if (!L.text) continue;
+        doc.text(L.text, L.x, L.baseline, { baseline: 'alphabetic', charSpace: lay.trackMm || 0 });
+      }
+    } else {
+      if (asText) fallback++;
+      doc.setFillColor(...rgb);
+      for (const L of lay.lines) {
+        if (!L.text) continue;
+        if (drawPathPdf(doc, linePath(L, lay))) doc.fill();
+      }
+    }
+  }
+  doc.save(exportName() + '.pdf');
+  if (fallback) toast(fallback + ' Textfeld(er) wurden in Kurven umgewandelt, da die Schrift nicht als TrueType vorliegt.');
+}
+
+function guard(fn, btn) {
+  return async () => {
+    const b = $(btn); const label = b.textContent;
+    b.disabled = true; b.textContent = 'Wird erstellt …';
+    try { await fn(); } catch (e) { console.error(e); toast('Export nicht möglich: ' + e.message, 6000); }
+    finally { b.disabled = false; b.textContent = label; }
+  };
+}
+$('btnSvg').addEventListener('click', guard(exportSVG, 'btnSvg'));
+$('btnPdf').addEventListener('click', guard(exportPDF, 'btnPdf'));
+
+/* =========================================================================
+   Start
+   ========================================================================= */
+(function init() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) { const obj = JSON.parse(saved); state = { page: Object.assign(defaultState().page, obj.page), fields: obj.fields || [], uploads: obj.uploads || {} }; }
+  } catch (e) { /* ignorieren */ }
+  selectedId = state.fields[0] ? state.fields[0].id : null;
+  renderPage(); renderFieldList(); renderProps(); render();
+  loadCatalog();
+})();
+</script>
+</body>
+</html>
