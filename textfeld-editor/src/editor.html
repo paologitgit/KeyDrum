@@ -23,12 +23,60 @@
   button.primary:hover { background: #1d4fd0; }
   button.danger { color: var(--danger); }
   button:disabled { opacity: .45; cursor: default; }
-  button.icon { padding: 5px 8px; min-width: 30px; }
-  select, input[type=text], input[type=number], textarea { border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: #fff; width: 100%; }
+  select, input[type=text], input[type=number], input[type=search], textarea { border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: #fff; width: 100%; }
   input[type=color] { width: 100%; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  input[type=range] { width: 100%; }
   textarea { resize: vertical; min-height: 90px; }
-  main { display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
-  #fontList { height: 300px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; outline: none; }
+  main { display: grid; grid-template-columns: 290px 1fr 360px; min-height: 0; }
+  aside { background: var(--panel); overflow-y: auto; padding: 10px 12px 40px; }
+  aside.left { border-right: 1px solid var(--line); }
+  aside.right { border-left: 1px solid var(--line); }
+  section { border-bottom: 1px solid var(--line); padding: 10px 0 14px; }
+  section:last-child { border-bottom: 0; }
+  section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .row.four { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .row.one { grid-template-columns: 1fr; }
+  label { display: block; }
+  label > span, .lbl { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); }
+  .iconbar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 8px; }
+  .iconbar button { padding: 4px 0; display: grid; place-items: center; }
+  .iconbar svg { width: 20px; height: 20px; }
+  #elList { list-style: none; margin: 0 0 8px; padding: 0; border: 1px solid var(--line); border-radius: 6px; max-height: 220px; overflow-y: auto; }
+  #elList li { padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #elList li:last-child { border-bottom: 0; }
+  #elList li.on { background: var(--accent-soft); color: var(--accent); }
+  #elList li .tag { display: inline-block; font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-right: 6px; }
+  #elList li small { color: var(--muted); margin-left: 6px; }
+  #elList li.empty { color: var(--muted); cursor: default; }
+  .hint { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
+  .status { font-size: 11px; color: var(--muted); min-height: 16px; margin-bottom: 8px; }
+  .status.err { color: var(--danger); }
+  #stage { overflow: auto; position: relative; padding: 40px; display: grid; place-items: start center; }
+  #paper { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.08); display: block; user-select: none; touch-action: none; }
+  .el-hit { fill: transparent; cursor: move; }
+  .el-frame { fill: none; stroke: #9aa4b2; stroke-dasharray: 1.2 1.2; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .el-sel { fill: none; stroke: var(--accent); vector-effect: non-scaling-stroke; pointer-events: none; }
+  .margin-guide { fill: none; stroke: #d36bd3; stroke-opacity: .6; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .marquee { fill: rgba(37,99,235,.08); stroke: var(--accent); stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .handle { fill: #fff; stroke: var(--accent); vector-effect: non-scaling-stroke; }
+  .handle.ew { cursor: ew-resize; } .handle.ns { cursor: ns-resize; }
+  .placeholder { fill: #f1f3f5; }
+  .placeholder-text { font: 3px system-ui, sans-serif; fill: #8a94a3; }
+  .placeholder-text.err { fill: var(--danger); }
+  .hidden { display: none !important; }
+  .toast { position: fixed; bottom: 16px; right: 16px; background: #1f2328; color: #fff; padding: 8px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 420px; z-index: 10; }
+  .toast.show { opacity: .95; }
+  .check { display: flex; align-items: center; gap: 6px; }
+  .check input { width: auto; }
+  /* Schriftliste */
+  #fontList { height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; outline: none; }
   #fontList:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
   .font-row { padding: 6px 9px 5px; border-bottom: 1px solid #eef0f3; cursor: pointer; }
   .font-row:hover { background: #f6f7f9; }
@@ -38,44 +86,18 @@
   .font-meta { font-size: 11px; color: var(--muted); }
   .font-empty { padding: 12px; color: var(--muted); }
   .font-tools { display: flex; gap: 6px; margin-bottom: 4px; }
-  aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 10px 12px 40px; }
-  section { border-bottom: 1px solid var(--line); padding: 10px 0 14px; }
-  section:last-child { border-bottom: 0; }
-  section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .row.three { grid-template-columns: 1fr 1fr 1fr; }
-  .row.one { grid-template-columns: 1fr; }
-  label { display: block; }
-  label > span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
-  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-  .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
-  .seg button:last-child { border-right: 0; }
-  .seg button.on { background: var(--accent-soft); color: var(--accent); }
-  #fieldList { list-style: none; margin: 0 0 8px; padding: 0; border: 1px solid var(--line); border-radius: 6px; max-height: 180px; overflow-y: auto; }
-  #fieldList li { padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #fieldList li:last-child { border-bottom: 0; }
-  #fieldList li.on { background: var(--accent-soft); color: var(--accent); }
-  #fieldList li small { color: var(--muted); margin-left: 6px; }
-  #fieldList li.empty { color: var(--muted); cursor: default; }
-  .hint { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
-  .status { font-size: 11px; color: var(--muted); min-height: 16px; margin-bottom: 8px; }
-  .status.err { color: var(--danger); }
-  #stage { overflow: auto; position: relative; padding: 40px; display: grid; place-items: start center; }
-  #paper { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 8px 24px rgba(0,0,0,.08); display: block; user-select: none; touch-action: none; }
-  .field-hit { fill: transparent; cursor: move; }
-  .field-frame { fill: none; stroke: #9aa4b2; stroke-dasharray: 1.2 1.2; vector-effect: non-scaling-stroke; pointer-events: none; }
-  .field-sel { fill: none; stroke: var(--accent); vector-effect: non-scaling-stroke; pointer-events: none; }
-  .handle { fill: #fff; stroke: var(--accent); vector-effect: non-scaling-stroke; cursor: ew-resize; }
-  .placeholder { fill: #f1f3f5; }
-  .placeholder-text { font: 3px system-ui, sans-serif; fill: #8a94a3; }
-  .placeholder-text.err { fill: var(--danger); }
-  details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-  .hidden { display: none !important; }
-  .toast { position: fixed; bottom: 16px; right: 16px; background: #1f2328; color: #fff; padding: 8px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 420px; }
-  .toast.show { opacity: .95; }
-  .check { display: flex; align-items: center; gap: 6px; }
-  .check input { width: auto; }
+  /* Farben */
+  .cc { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .cc input[type=color] { width: 38px; height: 26px; flex: none; }
+  .chip { width: 22px; height: 22px; padding: 0; border-radius: 5px; border: 1px solid rgba(0,0,0,.18); flex: none; }
+  .chip:hover { background-image: none; transform: scale(1.08); }
+  .chip.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chip.none { background: linear-gradient(135deg, #fff 45%, var(--danger) 45%, var(--danger) 55%, #fff 55%) !important; }
+  #swatchGrid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  #swatchGrid .chip { width: 28px; height: 28px; }
+  .sub { font-size: 11px; font-weight: 600; color: var(--text); margin: 10px 0 6px; }
+  .slider { display: grid; grid-template-columns: 1fr 44px; gap: 6px; align-items: center; }
+  .slider output { font-size: 11px; text-align: right; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -86,7 +108,7 @@
   <button id="btnSave" title="Projekt als .json-Datei speichern">Speichern</button>
   <input id="fileProject" type="file" accept=".json,application/json" class="hidden">
   <span class="sep"></span>
-  <label class="check" title="Gestrichelte Rahmen aller Textfelder anzeigen"><input type="checkbox" id="chkFrames" checked> Rahmen</label>
+  <label class="check" title="Rahmen der Elemente und Satzspiegel anzeigen"><input type="checkbox" id="chkFrames" checked> Hilfslinien</label>
   <select id="zoom" style="width:auto">
     <option value="fit">Einpassen</option>
     <option value="0.5">50 %</option>
@@ -103,7 +125,8 @@
 </header>
 
 <main>
-  <aside>
+  <!-- ================= Linke Spalte ================= -->
+  <aside class="left">
     <section>
       <h2>Seite</h2>
       <div class="row">
@@ -127,31 +150,106 @@
       <div class="row three">
         <label><span>Breite (mm)</span><input type="number" id="pageW" min="10" max="2000" step="1"></label>
         <label><span>Höhe (mm)</span><input type="number" id="pageH" min="10" max="2000" step="1"></label>
-        <label><span>Hintergrund</span><input type="color" id="pageBg"></label>
+        <label><span>Ränder (mm)</span><input type="number" id="pageMargin" min="0" max="200" step="1"></label>
       </div>
-      <label class="check"><input type="checkbox" id="pageBgExport"> Hintergrundfarbe mit exportieren</label>
+      <div class="row">
+        <label><span>Hintergrund</span><input type="color" id="pageBg"></label>
+        <label class="check" style="align-self:end;padding-bottom:6px"><input type="checkbox" id="pageBgExport"> mit exportieren</label>
+      </div>
     </section>
 
     <section>
-      <h2>Textfelder</h2>
-      <ul id="fieldList"></ul>
+      <h2>Elemente</h2>
+      <div class="btns" style="margin-bottom:8px">
+        <button id="btnAddText" class="primary">+ Text</button>
+        <button id="btnAddImage" class="primary">+ Bild …</button>
+        <button id="btnAddRect" class="primary">+ Farbfläche</button>
+        <input id="fileImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple class="hidden">
+      </div>
+      <ul id="elList"></ul>
       <div class="btns">
-        <button id="btnAdd" class="primary">+ Neues Textfeld</button>
-        <button id="btnDup" title="Ausgewähltes Textfeld duplizieren">Duplizieren</button>
-        <button id="btnDel" class="danger" title="Ausgewähltes Textfeld löschen (Entf)">Löschen</button>
+        <button id="btnDup" title="Auswahl duplizieren (Strg/Cmd + D)">Duplizieren</button>
+        <button id="btnDel" class="danger" title="Auswahl löschen (Entf)">Löschen</button>
+        <button id="btnUp" title="Eine Ebene nach vorne">▲</button>
+        <button id="btnDown" title="Eine Ebene nach hinten">▼</button>
       </div>
-      <div class="btns" style="margin-top:6px">
-        <button id="btnUp" class="icon" title="Eine Ebene nach vorne">▲</button>
-        <button id="btnDown" class="icon" title="Eine Ebene nach hinten">▼</button>
-      </div>
+      <p class="hint">Mehrere Elemente wählen Sie mit gedrückter Umschalt- oder Strg/Cmd-Taste oder indem Sie in der Vorschau einen Rahmen aufziehen.</p>
     </section>
 
-    <section id="props">
-      <h2>Ausgewähltes Textfeld</h2>
-      <div id="noSel" class="hint">Bitte wählen Sie ein Textfeld aus oder legen Sie ein neues an.</div>
-      <div id="propForm">
-        <label class="row one"><span>Text</span><textarea id="pText" spellcheck="true"></textarea></label>
+    <section>
+      <h2>Farbfelder</h2>
+      <div id="swatchGrid"></div>
+      <div class="row">
+        <label><span>Farbe</span><input type="color" id="swColor"></label>
+        <label><span>Name</span><input type="text" id="swName" placeholder="z. B. Akzent"></label>
+      </div>
+      <div class="btns">
+        <button id="swAdd">+ Neues Farbfeld</button>
+        <button id="swDel" class="danger">Löschen</button>
+      </div>
+      <p class="hint">Klicken Sie ein Farbfeld an, um es zu bearbeiten. Elemente, die ein Farbfeld verwenden, passen sich automatisch an, wenn Sie dessen Farbe ändern.</p>
+    </section>
 
+    <section>
+      <h2>Schriften</h2>
+      <p class="hint" id="catalogStatus">Schriftenkatalog wird geladen …</p>
+      <div class="btns" style="margin-top:6px">
+        <button id="btnUpload">Eigene Schrift hochladen …</button>
+        <input id="fileFont" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" multiple class="hidden">
+      </div>
+      <p class="hint">Freie Schriften (Google Fonts und weitere Open-Source-Schriften) über <a href="https://fontsource.org" target="_blank" rel="noopener">Fontsource</a>. Eigene Schriften werden im Projekt mitgespeichert. Bitte beachten Sie die Lizenz der jeweiligen Schrift.</p>
+    </section>
+  </aside>
+
+  <div id="stage"><svg id="paper" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+  <!-- ================= Rechte Spalte ================= -->
+  <aside class="right">
+    <div id="noSel" class="hint" style="padding-top:10px">Bitte wählen Sie ein Element aus oder legen Sie ein neues an.</div>
+
+    <div id="propsAll">
+      <section>
+        <h2 id="selTitle">Auswahl</h2>
+        <div class="row">
+          <label><span>Ausrichten an</span>
+            <select id="alignTo">
+              <option value="auto">Automatisch</option>
+              <option value="margin">Satzspiegel (Ränder)</option>
+              <option value="page">Seite</option>
+            </select>
+          </label>
+          <div><span class="lbl">Verteilen</span>
+            <div class="btns">
+              <button id="distH" title="Horizontal gleichmässig verteilen (ab 3 Elementen)">↔</button>
+              <button id="distV" title="Vertikal gleichmässig verteilen (ab 3 Elementen)">↕</button>
+            </div>
+          </div>
+        </div>
+        <div class="iconbar" id="alignBar">
+          <button data-al="left" title="Links ausrichten"><svg viewBox="0 0 20 20"><path d="M3 2v16" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="11" height="3.5" rx="1" fill="currentColor"/><rect x="5" y="11.5" width="7" height="3.5" rx="1" fill="currentColor"/></svg></button>
+          <button data-al="hcenter" title="Horizontal zentrieren"><svg viewBox="0 0 20 20"><path d="M10 2v16" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="5" width="13" height="3.5" rx="1" fill="currentColor"/><rect x="5.5" y="11.5" width="9" height="3.5" rx="1" fill="currentColor"/></svg></button>
+          <button data-al="right" title="Rechts ausrichten"><svg viewBox="0 0 20 20"><path d="M17 2v16" stroke="currentColor" stroke-width="1.6"/><rect x="4" y="5" width="11" height="3.5" rx="1" fill="currentColor"/><rect x="8" y="11.5" width="7" height="3.5" rx="1" fill="currentColor"/></svg></button>
+          <button data-al="top" title="Oben ausrichten"><svg viewBox="0 0 20 20"><path d="M2 3h16" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="3.5" height="11" rx="1" fill="currentColor"/><rect x="11.5" y="5" width="3.5" height="7" rx="1" fill="currentColor"/></svg></button>
+          <button data-al="vcenter" title="Vertikal zentrieren"><svg viewBox="0 0 20 20"><path d="M2 10h16" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="3.5" width="3.5" height="13" rx="1" fill="currentColor"/><rect x="11.5" y="5.5" width="3.5" height="9" rx="1" fill="currentColor"/></svg></button>
+          <button data-al="bottom" title="Unten ausrichten"><svg viewBox="0 0 20 20"><path d="M2 17h16" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="4" width="3.5" height="11" rx="1" fill="currentColor"/><rect x="11.5" y="8" width="3.5" height="7" rx="1" fill="currentColor"/></svg></button>
+        </div>
+        <div class="row four">
+          <label><span>X (mm)</span><input type="number" id="pX" step="0.5"></label>
+          <label><span>Y (mm)</span><input type="number" id="pY" step="0.5"></label>
+          <label><span>Breite</span><input type="number" id="pW" min="2" step="0.5" title="Gilt für alle ausgewählten Elemente"></label>
+          <label><span>Höhe</span><input type="number" id="pH" min="1" step="0.5"></label>
+        </div>
+        <div class="btns">
+          <button id="sameW" title="Alle ausgewählten Elemente erhalten die Breite des zuletzt angeklickten">Gleiche Breite</button>
+          <button id="fullW" title="Breite des Satzspiegels (von Rand zu Rand)">Satzspiegelbreite</button>
+        </div>
+        <p class="hint">Verschieben: Maus oder Pfeiltasten (1 mm, mit Umschalt 10 mm). Die Griffe am Rand ändern die Breite.</p>
+      </section>
+
+      <!-- Text -->
+      <section id="propsText">
+        <h2>Text</h2>
+        <label class="row one"><span>Inhalt</span><textarea id="pText" spellcheck="true"></textarea></label>
         <div class="row">
           <label><span>Kategorie</span>
             <select id="pCategory">
@@ -174,47 +272,70 @@
           <input type="text" id="previewText" placeholder="Vorschautext (leer = Schriftname)">
           <button id="btnPreviewField" title="Text des ausgewählten Feldes als Vorschautext verwenden">Feldtext</button>
         </div>
-        <p class="hint">Mit ↑ / ↓ blättern Sie durch die Liste; die Schrift wird sofort auf das Textfeld angewendet (Bild ↑ / Bild ↓ springt weiter).</p>
+        <p class="hint">Mit ↑ / ↓ blättern Sie durch die Liste; die Schrift wird sofort angewendet (Bild ↑ / Bild ↓ springt weiter).</p>
         <div id="fontStatus" class="status"></div>
-
         <div class="row three">
           <label><span>Grösse (pt)</span><input type="number" id="pSize" min="1" max="999" step="0.5"></label>
           <label><span>Zeilenabstand</span><input type="number" id="pLine" min="0.5" max="5" step="0.05"></label>
           <label><span>Laufweite</span><input type="number" id="pTrack" min="-200" max="1000" step="5" title="In Tausendstel der Schriftgrösse (wie in InDesign)"></label>
         </div>
-        <div class="row">
-          <label><span>Ausrichtung</span>
-            <div class="seg" id="pAlign">
-              <button data-a="left" title="Linksbündig">Links</button>
-              <button data-a="center" title="Zentriert">Mitte</button>
-              <button data-a="right" title="Rechtsbündig">Rechts</button>
-            </div>
-          </label>
-          <label><span>Farbe</span><input type="color" id="pColor"></label>
+        <label class="row one"><span>Textausrichtung</span>
+          <div class="seg" id="pAlign">
+            <button data-a="left">Links</button>
+            <button data-a="center">Mitte</button>
+            <button data-a="right">Rechts</button>
+          </div>
+        </label>
+        <span class="lbl">Schriftfarbe</span>
+        <div id="ccText"></div>
+      </section>
+
+      <!-- Bild -->
+      <section id="propsImage">
+        <h2>Bild &amp; Filter</h2>
+        <label class="row one"><span>Filter</span>
+          <select id="iMode">
+            <option value="original">Original (Farbe)</option>
+            <option value="gray">Graustufen</option>
+            <option value="duotone">Duplex (einfärben)</option>
+            <option value="threshold">Strich (Schwarz-Weiss)</option>
+            <option value="dither">Dithering (Streuraster)</option>
+            <option value="dots">Punktraster</option>
+            <option value="lines">Linienraster</option>
+          </select>
+        </label>
+        <label class="row one"><span>Helligkeit</span><div class="slider"><input type="range" id="iBright" min="-100" max="100" step="1"><output id="oBright"></output></div></label>
+        <label class="row one"><span>Kontrast</span><div class="slider"><input type="range" id="iContrast" min="-100" max="100" step="1"><output id="oContrast"></output></div></label>
+        <label class="check" style="margin-bottom:8px"><input type="checkbox" id="iInvert"> Invertieren</label>
+        <div id="iResRow"><label class="row one"><span>Auflösung (dpi) – kleinere Werte ergeben gröbere Pixel</span><div class="slider"><input type="range" id="iDpi" min="10" max="300" step="5"><output id="oDpi"></output></div></label></div>
+        <div id="iCellRow">
+          <label class="row one"><span>Rasterweite (mm)</span><div class="slider"><input type="range" id="iCell" min="0.4" max="10" step="0.1"><output id="oCell"></output></div></label>
+          <label class="row one"><span>Rasterwinkel (°)</span><div class="slider"><input type="range" id="iAngle" min="0" max="180" step="1"><output id="oAngle"></output></div></label>
         </div>
+        <div id="iInkRow"><span class="lbl" id="iInkLabel">Farbe</span><div id="ccInk" style="margin-bottom:8px"></div></div>
+        <div id="iLightRow"><span class="lbl">Helle Farbe</span><div id="ccLight" style="margin-bottom:8px"></div></div>
+        <div id="iPaperRow"><span class="lbl">Hintergrund (durchgestrichen = transparent)</span><div id="ccPaper" style="margin-bottom:8px"></div></div>
+        <p class="hint">Punkt- und Linienraster werden als Vektorformen exportiert und bleiben in jeder Grösse scharf.</p>
+      </section>
+
+      <!-- Farbfläche -->
+      <section id="propsRect">
+        <h2>Farbfläche</h2>
+        <span class="lbl">Füllung (durchgestrichen = keine)</span>
+        <div id="ccFill" style="margin-bottom:8px"></div>
+        <span class="lbl">Kontur (durchgestrichen = keine)</span>
+        <div id="ccStroke" style="margin-bottom:8px"></div>
         <div class="row three">
-          <label><span>X (mm)</span><input type="number" id="pX" step="0.5"></label>
-          <label><span>Y (mm)</span><input type="number" id="pY" step="0.5"></label>
-          <label><span>Breite (mm)</span><input type="number" id="pW" min="5" step="0.5"></label>
+          <label><span>Konturstärke (pt)</span><input type="number" id="rStroke" min="0" max="50" step="0.25"></label>
+          <label><span>Eckenradius (mm)</span><input type="number" id="rRadius" min="0" max="200" step="0.5"></label>
+          <label><span>Deckkraft (%)</span><input type="number" id="rOpacity" min="0" max="100" step="5"></label>
         </div>
-        <p class="hint">Felder lassen sich in der Vorschau mit der Maus verschieben; der Griff am rechten Rand ändert die Breite. Pfeiltasten verschieben um 1 mm (mit Umschalt um 10 mm).</p>
-      </div>
-    </section>
-
-    <section>
-      <h2>Schriften</h2>
-      <p class="hint" id="catalogStatus">Schriftenkatalog wird geladen …</p>
-      <div class="btns" style="margin-top:6px">
-        <button id="btnUpload">Eigene Schrift hochladen …</button>
-        <input id="fileFont" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" multiple class="hidden">
-      </div>
-      <p class="hint">Freie Schriften (Google Fonts und weitere Open-Source-Schriften) über <a href="https://fontsource.org" target="_blank" rel="noopener">Fontsource</a>. Eigene Schriften werden im Projekt mitgespeichert. Bitte beachten Sie die Lizenz der jeweiligen Schrift.</p>
-    </section>
+      </section>
+    </div>
   </aside>
-
-  <div id="stage"><svg id="paper" xmlns="http://www.w3.org/2000/svg"></svg></div>
 </main>
 <div class="toast" id="toast"></div>
+<input type="color" id="hiddenColor" class="hidden">
 
 <!--LIB:OPENTYPE-->
 <!--LIB:JSPDF-->
@@ -226,13 +347,13 @@
 const PT = 25.4 / 72;                 // 1 pt in mm
 const PX_PER_MM = 96 / 25.4;          // Bildschirm bei 100 %
 const API = 'https://api.fontsource.org/v1/fonts';
-const STORAGE_KEY = 'textfeld-editor-projekt-v1';
+const LEGACY_KEY = 'textfeld-editor-projekt-v1';
 const FORMATS = { A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148], Letter: [215.9, 279.4] };
 const WEIGHT_NAMES = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
 const $ = (id) => document.getElementById(id);
-const SVGNS = 'http://www.w3.org/2000/svg';
-const uid = () => 'f' + Math.random().toString(36).slice(2, 9);
+const uid = () => 'e' + Math.random().toString(36).slice(2, 9);
 const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function variantLabel(weight, style) {
@@ -254,8 +375,8 @@ function base64ToBuf(b64) {
 }
 function fontFormat(buf) {
   const v = new DataView(buf); const tag = v.getUint32(0);
-  if (tag === 0x00010000 || tag === 0x74727565) return 'ttf';   // TrueType
-  if (tag === 0x4F54544F) return 'otf';                          // 'OTTO' (CFF)
+  if (tag === 0x00010000 || tag === 0x74727565) return 'ttf';
+  if (tag === 0x4F54544F) return 'otf';
   if (tag === 0x774F4646) return 'woff';
   if (tag === 0x774F4632) return 'woff2';
   return 'unknown';
@@ -266,35 +387,72 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function safeName(s) { return (s || 'export').replace(/[^\wäöüÄÖÜß\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'export'; }
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); const n = m ? parseInt(m[1], 16) : 0;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
 
 /* =========================================================================
    Zustand
    ========================================================================= */
-let state = defaultState();
-let selectedId = state.fields[0] ? state.fields[0].id : null;
-
+const DEFAULT_SWATCHES = [
+  ['Schwarz', '#1f2328'], ['Weiss', '#ffffff'], ['Grau', '#8a94a3'], ['Hellgrau', '#e9ecef'],
+  ['Blau', '#2563eb'], ['Hellblau', '#dbe8ff'], ['Rot', '#c0352b'], ['Grün', '#2f855a'],
+  ['Gelb', '#f2c94c'], ['Hellgelb', '#fff4c2'], ['Orange', '#e07b39'], ['Violett', '#7c3aed'],
+];
 function defaultState() {
+  const swatches = DEFAULT_SWATCHES.map(([name, color], i) => ({ id: 's' + i, name, color }));
   return {
-    page: { format: 'A4', orient: 'portrait', w: 210, h: 297, bg: '#ffffff', bgExport: false },
+    version: 2,
+    page: { format: 'A4', orient: 'portrait', w: 210, h: 297, margin: 20, bg: '#ffffff', bgExport: false },
+    swatches,
     fields: [
-      { id: uid(), text: 'Überschrift', font: { source: 'fontsource', id: 'playfair-display', family: 'Playfair Display', weight: 700, style: 'normal' },
-        size: 36, lineHeight: 1.15, tracking: 0, align: 'left', color: '#1f2328', x: 20, y: 25, w: 170 },
-      { id: uid(), text: 'Dies ist ein Textfeld. Schrift, Schnitt und Grösse lassen sich für jedes Feld einzeln festlegen.\n\nDoppelte Zeilenumbrüche erzeugen Leerzeilen.',
+      { id: uid(), type: 'text', text: 'Überschrift', font: { source: 'fontsource', id: 'playfair-display', family: 'Playfair Display', weight: 700, style: 'normal' },
+        size: 36, lineHeight: 1.15, tracking: 0, align: 'left', color: '@s0', x: 20, y: 25, w: 170 },
+      { id: uid(), type: 'text', text: 'Dies ist ein Textfeld. Schrift, Schnitt und Grösse lassen sich für jedes Feld einzeln festlegen.\n\nDoppelte Zeilenumbrüche erzeugen Leerzeilen.',
         font: { source: 'fontsource', id: 'roboto', family: 'Roboto', weight: 400, style: 'normal' },
-        size: 12, lineHeight: 1.4, tracking: 0, align: 'left', color: '#1f2328', x: 20, y: 50, w: 120 },
+        size: 12, lineHeight: 1.4, tracking: 0, align: 'left', color: '@s0', x: 20, y: 50, w: 120 },
     ],
-    uploads: {},   // id -> { family, base64 }
+    uploads: {},   // eigene Schriften: id -> { family, weight, style, base64 }
+    images: {},    // Bilddaten: id -> dataURL
   };
 }
-function sel() { return state.fields.find(f => f.id === selectedId) || null; }
+function normalizeState(obj) {
+  const d = defaultState();
+  const s = {
+    version: 2,
+    page: Object.assign(d.page, obj.page || {}),
+    swatches: Array.isArray(obj.swatches) ? obj.swatches : d.swatches,
+    fields: Array.isArray(obj.fields) ? obj.fields : [],
+    uploads: obj.uploads || {},
+    images: obj.images || {},
+  };
+  for (const el of s.fields) if (!el.type) el.type = 'text';
+  return s;
+}
+
+let state = defaultState();
+let selection = [];          // ausgewählte IDs
+let primaryId = null;        // zuletzt angeklicktes Element (bestimmt die Eigenschaftsanzeige)
+let activeSwatch = null;
+
+const byId = (id) => state.fields.find(e => e.id === id) || null;
+const primary = () => byId(primaryId);
+const selEls = () => selection.map(byId).filter(Boolean);
+const selOf = (type) => selEls().filter(e => e.type === type);
+
+function resolveColor(c) {
+  if (!c) return '';
+  if (c[0] === '@') { const s = state.swatches.find(x => x.id === c.slice(1)); return s ? s.color : '#000000'; }
+  return c;
+}
 
 /* =========================================================================
-   Schriftenkatalog & Laden der Schriftdateien
+   Schriftenkatalog & Schriftdateien
    ========================================================================= */
-let catalog = [];              // [{id, family, category, weights, styles, subsets, source}]
-const metaCache = {};          // fontsource id -> Promise<detail>
-const fontCache = {};          // key -> {status, font, buffer, format, error, promise}
-
+let catalog = [];
+const metaCache = {};
+const fontCache = {};
 const fontKey = (f) => f.source + ':' + f.id + ':' + f.weight + ':' + f.style;
 
 async function loadCatalog() {
@@ -321,10 +479,59 @@ function addUploadsToCatalog() {
     catalog.push({ id, family: u.family + ' (eigene)', realFamily: u.family, category: 'upload', weights: [u.weight || 400], styles: [u.style || 'normal'], source: 'upload' });
   }
 }
+const findCatalog = (font) => catalog.find(c => c.source === font.source && c.id === font.id) || null;
+
+function fontsourceMeta(id) {
+  if (!metaCache[id]) {
+    metaCache[id] = fetch(API + '/' + encodeURIComponent(id)).then(r => {
+      if (!r.ok) throw new Error('Schrift „' + id + '“ nicht gefunden');
+      return r.json();
+    });
+    metaCache[id].catch(() => delete metaCache[id]);
+  }
+  return metaCache[id];
+}
+async function fetchFontBuffer(font) {
+  if (font.source === 'upload') {
+    const u = state.uploads[font.id];
+    if (!u) throw new Error('Eigene Schrift fehlt – bitte erneut hochladen');
+    return base64ToBuf(u.base64);
+  }
+  const meta = await fontsourceMeta(font.id);
+  const byStyle = meta.variants && meta.variants[font.weight] && meta.variants[font.weight][font.style];
+  if (!byStyle) throw new Error('Schnitt nicht verfügbar');
+  const subset = byStyle.latin || byStyle[meta.defSubset] || Object.values(byStyle)[0];
+  const urls = [subset.url.ttf, subset.url.woff].filter(Boolean);
+  let lastErr;
+  for (const url of urls) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.arrayBuffer();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('Keine Schriftdatei gefunden');
+}
+function ensureFont(font) {
+  const key = fontKey(font);
+  let e = fontCache[key];
+  if (e) return e;
+  e = fontCache[key] = { status: 'loading' };
+  e.promise = fetchFontBuffer(font).then(buf => {
+    const fmt = fontFormat(buf);
+    if (fmt === 'woff2') throw new Error('WOFF2 wird nicht unterstützt – bitte TTF, OTF oder WOFF verwenden');
+    e.font = opentype.parse(buf);
+    e.buffer = buf; e.format = fmt; e.status = 'ready';
+  }).catch(err => {
+    e.status = 'error'; e.error = err.message || String(err);
+  }).finally(() => { render(); renderFontStatus(); });
+  return e;
+}
+
 /* ---- Schriftliste mit Vorschau ---- */
 const CAT_LABELS = { serif: 'Serif', 'sans-serif': 'Sans Serif', display: 'Display', handwriting: 'Handschrift', monospace: 'Monospace', upload: 'Eigene Schrift', other: 'Andere' };
-let fontRows = [];        // aktuell gefilterte Katalog-Einträge
-let activeIdx = -1;       // markierte Zeile
+let fontRows = [];
+let activeIdx = -1;
 const previewLoaded = {};
 const prevFamily = (c) => 'fsprev-' + (c.source + '-' + c.id).replace(/[^a-z0-9]+/gi, '-');
 
@@ -352,15 +559,15 @@ const previewObserver = new IntersectionObserver((entries) => {
   }
 }, { root: $('fontList'), rootMargin: '200px 0px' });
 
-function previewSample(c) {
-  return $('previewText').value.trim() || c.family.replace(/ \(eigene\)$/, '');
-}
+const previewSample = (c) => $('previewText').value.trim() || c.family.replace(/ \(eigene\)$/, '');
+const primaryText = () => { const p = primary(); return p && p.type === 'text' ? p : null; };
+
 function renderFontList() {
   const list = $('fontList');
   const q = $('fontSearch').value.trim().toLowerCase();
   const cat = $('pCategory').value;
   fontRows = catalog.filter(c => (!cat || c.category === cat) && (!q || c.family.toLowerCase().includes(q)));
-  const f = sel();
+  const f = primaryText();
   activeIdx = f ? fontRows.findIndex(c => c.source === f.font.source && c.id === f.font.id) : -1;
   previewObserver.disconnect();
   if (!fontRows.length) {
@@ -377,9 +584,7 @@ function renderFontList() {
   scrollActiveIntoView();
 }
 function updatePreviewTexts() {
-  $('fontList').querySelectorAll('.font-row').forEach(r => {
-    const c = fontRows[+r.dataset.i]; r.firstChild.textContent = previewSample(c);
-  });
+  $('fontList').querySelectorAll('.font-row').forEach(r => { r.firstChild.textContent = previewSample(fontRows[+r.dataset.i]); });
 }
 function scrollActiveIntoView() {
   const row = $('fontList').querySelector('.font-row[data-i="' + activeIdx + '"]');
@@ -388,23 +593,24 @@ function scrollActiveIntoView() {
 let applyTimer = null;
 function setActive(i, immediate) {
   if (!fontRows.length) return;
-  i = Math.max(0, Math.min(fontRows.length - 1, i));
+  i = clamp(i, 0, fontRows.length - 1);
   const list = $('fontList');
   const old = list.querySelector('.font-row.on'); if (old) old.classList.remove('on');
   const row = list.querySelector('.font-row[data-i="' + i + '"]'); if (row) row.classList.add('on');
   activeIdx = i; scrollActiveIntoView();
-  // beim schnellen Blättern erst kurz warten, dann anwenden
   clearTimeout(applyTimer);
   const c = fontRows[i];
   if (immediate) applyCatalogFont(c); else applyTimer = setTimeout(() => applyCatalogFont(c), 120);
 }
 function applyCatalogFont(c) {
-  const f = sel(); if (!f || !c) return;
-  if (f.font.source === c.source && f.font.id === c.id) return;
-  const weight = c.weights.reduce((best, w) => Math.abs(w - f.font.weight) < Math.abs(best - f.font.weight) ? w : best, c.weights[0]);
-  const style = c.styles.includes(f.font.style) ? f.font.style : c.styles[0];
-  f.font = { source: c.source, id: c.id, family: c.realFamily || c.family, weight, style };
-  changed(); fillVariants(f); renderFontStatus(); renderFieldList();
+  const texts = selOf('text'); if (!texts.length || !c) return;
+  for (const f of texts) {
+    if (f.font.source === c.source && f.font.id === c.id) continue;
+    const weight = c.weights.reduce((best, w) => Math.abs(w - f.font.weight) < Math.abs(best - f.font.weight) ? w : best, c.weights[0]);
+    const style = c.styles.includes(f.font.style) ? f.font.style : c.styles[0];
+    f.font = { source: c.source, id: c.id, family: c.realFamily || c.family, weight, style };
+  }
+  changed(); const p = primaryText(); if (p) fillVariants(p); renderFontStatus(); renderElList();
 }
 function fontListKeys(evt) {
   const steps = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 };
@@ -417,72 +623,19 @@ function fontListKeys(evt) {
   evt.preventDefault(); evt.stopPropagation();
   setActive(target, false);
 }
-function findCatalog(font) {
-  return catalog.find(c => c.source === font.source && c.id === font.id) || null;
-}
-
-function fontsourceMeta(id) {
-  if (!metaCache[id]) {
-    metaCache[id] = fetch(API + '/' + encodeURIComponent(id)).then(r => {
-      if (!r.ok) throw new Error('Schrift „' + id + '“ nicht gefunden');
-      return r.json();
-    });
-    metaCache[id].catch(() => delete metaCache[id]);
-  }
-  return metaCache[id];
-}
-
-async function fetchFontBuffer(font) {
-  if (font.source === 'upload') {
-    const u = state.uploads[font.id];
-    if (!u) throw new Error('Eigene Schrift fehlt – bitte erneut hochladen');
-    return base64ToBuf(u.base64);
-  }
-  const meta = await fontsourceMeta(font.id);
-  const byStyle = meta.variants && meta.variants[font.weight] && meta.variants[font.weight][font.style];
-  if (!byStyle) throw new Error('Schnitt nicht verfügbar');
-  const subset = byStyle.latin || byStyle[meta.defSubset] || Object.values(byStyle)[0];
-  const urls = [subset.url.ttf, subset.url.woff].filter(Boolean);
-  let lastErr;
-  for (const url of urls) {
-    try {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.arrayBuffer();
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr || new Error('Keine Schriftdatei gefunden');
-}
-
-function ensureFont(font) {
-  const key = fontKey(font);
-  let e = fontCache[key];
-  if (e) return e;
-  e = fontCache[key] = { status: 'loading' };
-  e.promise = fetchFontBuffer(font).then(buf => {
-    const fmt = fontFormat(buf);
-    if (fmt === 'woff2') throw new Error('WOFF2 wird nicht unterstützt – bitte TTF, OTF oder WOFF verwenden');
-    e.font = opentype.parse(buf);
-    e.buffer = buf; e.format = fmt; e.status = 'ready';
-  }).catch(err => {
-    e.status = 'error'; e.error = err.message || String(err);
-  }).finally(() => { render(); renderFontStatus(); });
-  return e;
-}
 
 /* =========================================================================
-   Satz (Zeilenumbruch & Positionen) – gemeinsam für Vorschau, SVG und PDF
+   Satz – gemeinsam für Vorschau, SVG und PDF
    ========================================================================= */
 function layoutField(f) {
   const e = ensureFont(f.font);
   if (e.status !== 'ready') return { status: e.status, error: e.error, height: Math.max(10, f.size * PT * f.lineHeight) };
   const font = e.font;
-  const size = f.size * PT;                       // Schriftgrösse in mm
+  const size = f.size * PT;
   const scale = size / font.unitsPerEm;
   const opts = { kerning: true, tracking: f.tracking || 0 };
   const trackMm = (f.tracking || 0) / 1000 * size;
   const measure = (s) => s ? font.getAdvanceWidth(s, size, opts) - trackMm : 0;
-
   const lines = [];
   for (const para of String(f.text).split('\n')) {
     const words = para.split(' ');
@@ -496,22 +649,197 @@ function layoutField(f) {
     lines.push(cur === null ? '' : cur);
   }
   const asc = font.ascender * scale;
-  const desc = font.descender * scale;            // negativ
+  const desc = font.descender * scale;
   const lineH = size * f.lineHeight;
   const out = lines.map((text, i) => {
     const width = measure(text);
     let x = f.x;
     if (f.align === 'center') x = f.x + (f.w - width) / 2;
     else if (f.align === 'right') x = f.x + f.w - width;
-    const baseline = f.y + asc + i * lineH;
-    return { text, x, baseline, width };
+    return { text, x, baseline: f.y + asc + i * lineH, width };
   });
-  const height = (lines.length - 1) * lineH + asc - desc;
-  return { status: 'ready', font, entry: e, size, opts, trackMm, lines: out, height };
+  return { status: 'ready', font, entry: e, size, opts, trackMm, lines: out, height: (lines.length - 1) * lineH + asc - desc };
+}
+const linePath = (L, lay) => lay.font.getPath(L.text, L.x, L.baseline, lay.size, lay.opts);
+
+/* =========================================================================
+   Bilder & Filter
+   ========================================================================= */
+const imgEls = {};        // Bild-ID -> HTMLImageElement
+const procCache = {};     // Element-ID -> {key, res}
+function imageEl(imgId) {
+  let im = imgEls[imgId];
+  if (!im && state.images[imgId]) {
+    im = imgEls[imgId] = new Image();
+    im.onload = () => render();
+    im.src = state.images[imgId];
+  }
+  return im;
+}
+function defaultFilter() {
+  return { mode: 'original', brightness: 0, contrast: 0, invert: false, dpi: 60, cell: 2, angle: 45, ink: '@s0', light: '#ffffff', paper: '' };
+}
+function adjustFn(F) {
+  const C = (F.contrast || 0) * 2.55;
+  const cf = (259 * (C + 255)) / (255 * (259 - C));
+  const b = (F.brightness || 0) * 2.55;
+  return (v) => { v = cf * (v - 128) + 128 + b; v = v < 0 ? 0 : v > 255 ? 255 : v; return F.invert ? 255 - v : v; };
+}
+function drawToCanvas(im, pw, ph) {
+  const c = document.createElement('canvas'); c.width = pw; c.height = ph;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, 0, 0, pw, ph);
+  return { c, ctx, data: ctx.getImageData(0, 0, pw, ph) };
+}
+function rasterize(el, im, h) {
+  const F = el.filter; const adj = adjustFn(F);
+  const coarse = F.mode === 'threshold' || F.mode === 'dither';
+  const dpi = coarse ? F.dpi : 200;
+  let pw = Math.max(2, Math.round(el.w / 25.4 * dpi));
+  if (!coarse) pw = Math.min(pw, im.naturalWidth, 3000);
+  const ph = Math.max(2, Math.round(pw * h / el.w));
+  const { c, ctx, data } = drawToCanvas(im, pw, ph);
+  const d = data.data;
+  const ink = hexToRgb(resolveColor(F.ink)), light = hexToRgb(resolveColor(F.light));
+  const paperHex = resolveColor(F.paper), paper = paperHex ? hexToRgb(paperHex) : null;
+  const lum = (i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  if (F.mode === 'original') {
+    for (let i = 0; i < d.length; i += 4) { d[i] = adj(d[i]); d[i + 1] = adj(d[i + 1]); d[i + 2] = adj(d[i + 2]); }
+  } else if (F.mode === 'gray') {
+    for (let i = 0; i < d.length; i += 4) { const v = adj(lum(i)); d[i] = d[i + 1] = d[i + 2] = v; }
+  } else if (F.mode === 'duotone') {
+    for (let i = 0; i < d.length; i += 4) {
+      const t = adj(lum(i)) / 255;
+      for (let k = 0; k < 3; k++) d[i + k] = ink[k] + (light[k] - ink[k]) * t;
+    }
+  } else {
+    // Strich / Dithering: 1 Bit
+    const L = new Float32Array(pw * ph);
+    for (let p = 0, i = 0; p < L.length; p++, i += 4) L[p] = adj(lum(i));
+    if (F.mode === 'dither') {
+      for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+        const p = y * pw + x, old = L[p], nv = old < 128 ? 0 : 255, err = old - nv; L[p] = nv;
+        if (x + 1 < pw) L[p + 1] += err * 7 / 16;
+        if (y + 1 < ph) {
+          if (x > 0) L[p + pw - 1] += err * 3 / 16;
+          L[p + pw] += err * 5 / 16;
+          if (x + 1 < pw) L[p + pw + 1] += err * 1 / 16;
+        }
+      }
+    }
+    for (let p = 0, i = 0; p < L.length; p++, i += 4) {
+      const on = L[p] < 128 && d[i + 3] > 127;
+      const col = on ? ink : paper;
+      if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255; } else d[i + 3] = 0;
+    }
+  }
+  ctx.putImageData(data, 0, 0);
+  let out = c;
+  if (coarse) {
+    // Pixel ohne Weichzeichnung vergrössern, damit die Rasterung scharf bleibt
+    const f = clamp(Math.ceil(300 / F.dpi), 1, 10);
+    if (f > 1) {
+      out = document.createElement('canvas'); out.width = pw * f; out.height = ph * f;
+      const o = out.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(c, 0, 0, out.width, out.height);
+    }
+  }
+  return { kind: 'raster', url: out.toDataURL('image/png') };
+}
+function halftone(el, im, h) {
+  const F = el.filter; const adj = adjustFn(F);
+  const cell = Math.max(0.2, F.cell);
+  const pw = clamp(Math.ceil(el.w / cell * 3), 2, 2000), ph = clamp(Math.ceil(h / cell * 3), 2, 2000);
+  const { data } = drawToCanvas(im, pw, ph);
+  const d = data.data;
+  const dark = (x, y) => {
+    const px = clamp(Math.floor(x / el.w * pw), 0, pw - 1), py = clamp(Math.floor(y / h * ph), 0, ph - 1);
+    const i = (py * pw + px) * 4;
+    const L = adj(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    return (1 - L / 255) * (d[i + 3] / 255);
+  };
+  const a = (F.angle || 0) * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const cx = el.w / 2, cy = h / 2, n = Math.ceil(Math.hypot(el.w, h) / 2 / cell) + 1;
+  const dots = [], polys = [];
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const x = cx + i * cell * cos - j * cell * sin;
+    const y = cy + i * cell * sin + j * cell * cos;
+    if (x < 0 || y < 0 || x > el.w || y > h) continue;
+    const v = dark(x, y);
+    if (v < 0.03) continue;
+    if (F.mode === 'dots') dots.push([x, y, 0.71 * cell * Math.sqrt(v)]);
+    else {
+      const t = cell * v / 2, l = cell * 0.51;
+      polys.push([[x - cos * l + sin * t, y - sin * l - cos * t], [x + cos * l + sin * t, y + sin * l - cos * t],
+                  [x + cos * l - sin * t, y + sin * l + cos * t], [x - cos * l - sin * t, y - sin * l + cos * t]]);
+    }
+  }
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  let dstr = '';
+  for (const [x, y, r] of dots) dstr += 'M' + r3(x - r) + ' ' + r3(y) + 'a' + r3(r) + ' ' + r3(r) + ' 0 1 0 ' + r3(2 * r) + ' 0a' + r3(r) + ' ' + r3(r) + ' 0 1 0 ' + r3(-2 * r) + ' 0Z';
+  for (const p of polys) dstr += 'M' + p.map(q => r3(q[0]) + ' ' + r3(q[1])).join('L') + 'Z';
+  return { kind: 'vector', d: dstr, dots, polys };
+}
+function processImage(el) {
+  const im = imageEl(el.img);
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  const h = elHeight(el);
+  const F = el.filter;
+  const key = JSON.stringify([el.img, round(el.w, 1), F, resolveColor(F.ink), resolveColor(F.light), resolveColor(F.paper)]);
+  const c = procCache[el.id];
+  if (c && c.key === key) return c.res;
+  const res = (F.mode === 'dots' || F.mode === 'lines') ? halftone(el, im, h) : rasterize(el, im, h);
+  procCache[el.id] = { key, res };
+  return res;
 }
 
-function linePath(L, lay) {
-  return lay.font.getPath(L.text, L.x, L.baseline, lay.size, lay.opts);
+/* =========================================================================
+   Geometrie
+   ========================================================================= */
+function elHeight(el) {
+  if (el.type === 'text') return layoutField(el).height;
+  if (el.type === 'image') return el.w * el.natH / el.natW;
+  return el.h;
+}
+function bbox(el) { return { x: el.x, y: el.y, w: el.w, h: elHeight(el) }; }
+function unionBox(els) {
+  const bs = els.map(bbox);
+  const x1 = Math.min(...bs.map(b => b.x)), y1 = Math.min(...bs.map(b => b.y));
+  const x2 = Math.max(...bs.map(b => b.x + b.w)), y2 = Math.max(...bs.map(b => b.y + b.h));
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+function alignTargetBox() {
+  const t = $('alignTo').value, p = state.page, m = p.margin || 0;
+  if (t === 'page') return { x: 0, y: 0, w: p.w, h: p.h };
+  if (t === 'auto' && selection.length >= 2) return unionBox(selEls());
+  return { x: m, y: m, w: p.w - 2 * m, h: p.h - 2 * m };
+}
+function alignSel(kind) {
+  const els = selEls(); if (!els.length) return;
+  const T = alignTargetBox();
+  for (const el of els) {
+    const h = elHeight(el);
+    if (kind === 'left') el.x = T.x;
+    else if (kind === 'hcenter') el.x = T.x + (T.w - el.w) / 2;
+    else if (kind === 'right') el.x = T.x + T.w - el.w;
+    else if (kind === 'top') el.y = T.y;
+    else if (kind === 'vcenter') el.y = T.y + (T.h - h) / 2;
+    else if (kind === 'bottom') el.y = T.y + T.h - h;
+    el.x = round(el.x, 2); el.y = round(el.y, 2);
+  }
+  changed(); syncGeometryInputs();
+}
+function distribute(axis) {
+  const els = selEls(); if (els.length < 3) { toast('Zum Verteilen wählen Sie bitte mindestens drei Elemente aus.'); return; }
+  const pos = axis === 'h' ? 'x' : 'y';
+  const size = (el) => axis === 'h' ? el.w : elHeight(el);
+  els.sort((a, b) => a[pos] - b[pos]);
+  const first = els[0], last = els[els.length - 1];
+  const span = last[pos] + size(last) - first[pos];
+  const gap = (span - els.reduce((s, el) => s + size(el), 0)) / (els.length - 1);
+  let cur = first[pos];
+  for (const el of els) { el[pos] = round(cur, 2); cur += size(el) + gap; }
+  changed(); syncGeometryInputs();
 }
 
 /* =========================================================================
@@ -519,12 +847,31 @@ function linePath(L, lay) {
    ========================================================================= */
 const paper = $('paper');
 let zoom = 'fit';
+let marquee = null;
 
 function pxPerMm() {
   if (zoom !== 'fit') return PX_PER_MM * zoom;
   const st = $('stage');
-  const availW = st.clientWidth - 80, availH = st.clientHeight - 80;
-  return Math.max(0.5, Math.min(availW / state.page.w, availH / state.page.h));
+  return Math.max(0.5, Math.min((st.clientWidth - 80) / state.page.w, (st.clientHeight - 80) / state.page.h));
+}
+function rectSvg(el, h) {
+  const fill = resolveColor(el.fill), stroke = resolveColor(el.stroke);
+  const sw = (el.strokeWidth || 0) * PT;
+  return '<rect x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '" rx="' + (el.radius || 0) + '"' +
+    ' fill="' + (fill || 'none') + '"' + (stroke && sw ? ' stroke="' + stroke + '" stroke-width="' + round(sw, 4) + '"' : '') +
+    ((el.opacity ?? 1) < 1 ? ' opacity="' + el.opacity + '"' : '') + '/>';
+}
+function imageSvg(el, h, res, forExport) {
+  const F = el.filter; let s = '';
+  const paperC = resolveColor(F.paper);
+  if (res.kind === 'vector') {
+    if (paperC) s += '<rect x="' + round(el.x, 3) + '" y="' + round(el.y, 3) + '" width="' + round(el.w, 3) + '" height="' + round(h, 3) + '" fill="' + paperC + '"/>';
+    s += '<path transform="translate(' + round(el.x, 3) + ' ' + round(el.y, 3) + ')" fill="' + resolveColor(F.ink) + '" d="' + res.d + '"/>';
+  } else {
+    s += '<image x="' + round(el.x, 3) + '" y="' + round(el.y, 3) + '" width="' + round(el.w, 3) + '" height="' + round(h, 3) + '" preserveAspectRatio="none" href="' + res.url + '"' +
+      (forExport ? ' xlink:href="' + res.url + '"' : '') + '/>';
+  }
+  return s;
 }
 
 function render() {
@@ -534,33 +881,55 @@ function render() {
   paper.setAttribute('width', p.w * k);
   paper.setAttribute('height', p.h * k);
   paper.style.background = p.bg;
-  const showFrames = $('chkFrames').checked;
-  const hs = 7 / k;   // Grifflänge in mm (7 px)
+  const guides = $('chkFrames').checked;
+  const hs = 7 / k;
   let html = '';
-  for (const f of state.fields) {
-    const lay = layoutField(f);
-    const h = lay.height;
-    html += '<g data-id="' + f.id + '">';
-    if (lay.status === 'ready') {
-      const d = lay.lines.map(L => linePath(L, lay).toPathData(3)).join('');
-      html += '<path d="' + d + '" fill="' + esc(f.color) + '"/>';
+  if (guides && p.margin > 0) html += '<rect class="margin-guide" x="' + p.margin + '" y="' + p.margin + '" width="' + (p.w - 2 * p.margin) + '" height="' + (p.h - 2 * p.margin) + '"/>';
+  for (const el of state.fields) {
+    let h;
+    html += '<g data-id="' + el.id + '">';
+    if (el.type === 'text') {
+      const lay = layoutField(el); h = lay.height;
+      if (lay.status === 'ready') {
+        html += '<path d="' + lay.lines.map(L => linePath(L, lay).toPathData(3)).join('') + '" fill="' + esc(resolveColor(el.color)) + '"/>';
+      } else {
+        html += '<rect class="placeholder" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
+        const msg = lay.status === 'error' ? 'Fehler: ' + lay.error : 'Schrift wird geladen …';
+        html += '<text class="placeholder-text' + (lay.status === 'error' ? ' err' : '') + '" x="' + (el.x + 1) + '" y="' + (el.y + 4) + '">' + esc(msg) + '</text>';
+      }
+    } else if (el.type === 'image') {
+      h = elHeight(el);
+      const res = processImage(el);
+      if (res) html += imageSvg(el, h, res, false);
+      else html += '<rect class="placeholder" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
     } else {
-      html += '<rect class="placeholder" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + h + '"/>';
-      const msg = lay.status === 'error' ? 'Fehler: ' + lay.error : 'Schrift wird geladen …';
-      html += '<text class="placeholder-text' + (lay.status === 'error' ? ' err' : '') + '" x="' + (f.x + 1) + '" y="' + (f.y + 4) + '">' + esc(msg) + '</text>';
+      h = el.h; html += rectSvg(el, h);
     }
-    if (showFrames && f.id !== selectedId) html += '<rect class="field-frame" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + h + '"/>';
-    html += '<rect class="field-hit" data-act="move" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + h + '"/>';
-    if (f.id === selectedId) {
-      html += '<rect class="field-sel" x="' + f.x + '" y="' + f.y + '" width="' + f.w + '" height="' + h + '"/>';
-      html += '<rect class="handle" data-act="resize" x="' + (f.x + f.w - hs / 3) + '" y="' + (f.y + h / 2 - hs) + '" width="' + (hs * 2 / 3) + '" height="' + (hs * 2) + '" rx="' + (hs / 4) + '"/>';
+    const isSel = selection.includes(el.id);
+    if (guides && !isSel) html += '<rect class="el-frame" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
+    html += '<rect class="el-hit" data-act="move" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
+    if (isSel) {
+      html += '<rect class="el-sel" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
+      if (selection.length === 1) {
+        const hw = hs * 2 / 3, hl = hs * 2;
+        html += '<rect class="handle ew" data-act="r" x="' + (el.x + el.w - hw / 2) + '" y="' + (el.y + h / 2 - hl / 2) + '" width="' + hw + '" height="' + hl + '" rx="' + hw / 3 + '"/>';
+        html += '<rect class="handle ew" data-act="l" x="' + (el.x - hw / 2) + '" y="' + (el.y + h / 2 - hl / 2) + '" width="' + hw + '" height="' + hl + '" rx="' + hw / 3 + '"/>';
+        if (el.type === 'rect') {
+          html += '<rect class="handle ns" data-act="b" x="' + (el.x + el.w / 2 - hl / 2) + '" y="' + (el.y + h - hw / 2) + '" width="' + hl + '" height="' + hw + '" rx="' + hw / 3 + '"/>';
+          html += '<rect class="handle ns" data-act="t" x="' + (el.x + el.w / 2 - hl / 2) + '" y="' + (el.y - hw / 2) + '" width="' + hl + '" height="' + hw + '" rx="' + hw / 3 + '"/>';
+        }
+      }
     }
     html += '</g>';
+  }
+  if (marquee) {
+    const x = Math.min(marquee.a.x, marquee.b.x), y = Math.min(marquee.a.y, marquee.b.y);
+    html += '<rect class="marquee" x="' + x + '" y="' + y + '" width="' + Math.abs(marquee.b.x - marquee.a.x) + '" height="' + Math.abs(marquee.b.y - marquee.a.y) + '"/>';
   }
   paper.innerHTML = html;
 }
 
-/* Maus / Touch: Verschieben und Breite ändern */
+/* Maus / Touch */
 let drag = null;
 function toMm(evt) {
   const pt = paper.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
@@ -568,84 +937,219 @@ function toMm(evt) {
 }
 paper.addEventListener('pointerdown', (evt) => {
   const g = evt.target.closest('g[data-id]');
-  if (!g) { selectField(null); return; }
-  const f = state.fields.find(x => x.id === g.dataset.id);
-  if (!f) return;
-  if (selectedId !== f.id) selectField(f.id);
-  const act = evt.target.dataset.act;
-  if (!act) return;
   const p = toMm(evt);
-  drag = { act, f, start: p, x: f.x, y: f.y, w: f.w };
+  const additive = evt.shiftKey || evt.ctrlKey || evt.metaKey;
+  if (!g) {
+    marquee = { a: p, b: p, base: additive ? selection.slice() : [] };
+    if (!additive) setSelection([]);
+    paper.setPointerCapture(evt.pointerId); evt.preventDefault();
+    return;
+  }
+  const id = g.dataset.id;
+  if (additive) {
+    if (selection.includes(id)) setSelection(selection.filter(x => x !== id), primaryId === id ? selection.find(x => x !== id) : primaryId);
+    else setSelection(selection.concat(id), id);
+    return;
+  }
+  if (!selection.includes(id)) setSelection([id], id);
+  else if (primaryId !== id) { primaryId = id; renderProps(); renderElList(); renderFontList(); }
+  const act = evt.target.dataset.act; if (!act) return;
+  drag = { act, start: p, orig: selEls().map(el => ({ el, x: el.x, y: el.y, w: el.w, h: el.h })) };
   paper.setPointerCapture(evt.pointerId);
   evt.preventDefault();
 });
 paper.addEventListener('pointermove', (evt) => {
+  if (marquee) {
+    marquee.b = toMm(evt);
+    const x1 = Math.min(marquee.a.x, marquee.b.x), x2 = Math.max(marquee.a.x, marquee.b.x);
+    const y1 = Math.min(marquee.a.y, marquee.b.y), y2 = Math.max(marquee.a.y, marquee.b.y);
+    const hit = state.fields.filter(el => { const b = bbox(el); return b.x < x2 && b.x + b.w > x1 && b.y < y2 && b.y + b.h > y1; }).map(el => el.id);
+    selection = Array.from(new Set(marquee.base.concat(hit)));
+    primaryId = selection[selection.length - 1] || null;
+    render();
+    return;
+  }
   if (!drag) return;
   const p = toMm(evt);
   const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
-  if (drag.act === 'move') { drag.f.x = round(drag.x + dx, 1); drag.f.y = round(drag.y + dy, 1); }
-  else { drag.f.w = Math.max(5, round(drag.w + dx, 1)); }
+  for (const o of drag.orig) {
+    const el = o.el;
+    if (drag.act === 'move') { el.x = round(o.x + dx, 1); el.y = round(o.y + dy, 1); }
+    else if (drag.act === 'r') el.w = Math.max(2, round(o.w + dx, 1));
+    else if (drag.act === 'l') { const w = Math.max(2, round(o.w - dx, 1)); el.x = round(o.x + o.w - w, 1); el.w = w; }
+    else if (drag.act === 'b') el.h = Math.max(1, round(o.h + dy, 1));
+    else if (drag.act === 't') { const h = Math.max(1, round(o.h - dy, 1)); el.y = round(o.y + o.h - h, 1); el.h = h; }
+  }
   render(); syncGeometryInputs();
 });
-const endDrag = () => { if (drag) { drag = null; changed(false); } };
+const endDrag = () => {
+  if (marquee) { marquee = null; setSelection(selection, primaryId); return; }
+  if (drag) { drag = null; changed(false); }
+};
 paper.addEventListener('pointerup', endDrag);
 paper.addEventListener('pointercancel', endDrag);
+$('stage').addEventListener('pointerdown', (evt) => { if (evt.target === $('stage')) setSelection([]); });
 
 document.addEventListener('keydown', (evt) => {
   const tag = (evt.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if (evt.target.closest && evt.target.closest('#fontList')) return;
-  const f = sel(); if (!f) return;
+  if ((evt.ctrlKey || evt.metaKey) && evt.key.toLowerCase() === 'd') { evt.preventDefault(); duplicateSel(); return; }
+  if ((evt.ctrlKey || evt.metaKey) && evt.key.toLowerCase() === 'a') { evt.preventDefault(); setSelection(state.fields.map(e => e.id)); return; }
+  const els = selEls(); if (!els.length) return;
   const step = evt.shiftKey ? 10 : 1;
   const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
   if (moves[evt.key]) {
-    f.x = round(f.x + moves[evt.key][0], 1); f.y = round(f.y + moves[evt.key][1], 1);
-    evt.preventDefault(); changed();
+    for (const el of els) { el.x = round(el.x + moves[evt.key][0], 1); el.y = round(el.y + moves[evt.key][1], 1); }
+    evt.preventDefault(); changed(); syncGeometryInputs();
   } else if (evt.key === 'Delete' || evt.key === 'Backspace') {
-    evt.preventDefault(); deleteField();
-  }
+    evt.preventDefault(); deleteSel();
+  } else if (evt.key === 'Escape') setSelection([]);
 });
 
 /* =========================================================================
-   Seitenleiste
+   Auswahl, Elementliste
    ========================================================================= */
-function renderFieldList() {
-  const ul = $('fieldList');
-  if (!state.fields.length) { ul.innerHTML = '<li class="empty">Noch keine Textfelder</li>'; return; }
-  // Oberste Ebene zuerst anzeigen
-  ul.innerHTML = state.fields.slice().reverse().map(f => {
-    const label = (f.text.split('\n')[0] || '(leer)').slice(0, 40);
-    return '<li data-id="' + f.id + '" class="' + (f.id === selectedId ? 'on' : '') + '">' + esc(label) +
-      '<small>' + esc(f.font.family) + ', ' + f.size + ' pt</small></li>';
+function setSelection(ids, prim) {
+  selection = ids.filter(id => byId(id));
+  primaryId = prim && selection.includes(prim) ? prim : (selection[selection.length - 1] || null);
+  renderElList(); renderProps(); renderFontList(); render();
+}
+function elLabel(el) {
+  if (el.type === 'text') return ['Text', (el.text.split('\n')[0] || '(leer)').slice(0, 40), el.font.family + ', ' + el.size + ' pt'];
+  if (el.type === 'image') return ['Bild', el.name || 'Bild', $('iMode').querySelector('option[value="' + el.filter.mode + '"]').textContent];
+  return ['Fläche', 'Farbfläche', round(el.w, 1) + ' × ' + round(el.h, 1) + ' mm'];
+}
+function renderElList() {
+  const ul = $('elList');
+  if (!state.fields.length) { ul.innerHTML = '<li class="empty">Noch keine Elemente</li>'; return; }
+  ul.innerHTML = state.fields.slice().reverse().map(el => {
+    const [tag, label, info] = elLabel(el);
+    return '<li data-id="' + el.id + '" class="' + (selection.includes(el.id) ? 'on' : '') + '"><span class="tag">' + tag + '</span>' + esc(label) + '<small>' + esc(info) + '</small></li>';
   }).join('');
 }
-$('fieldList').addEventListener('click', (evt) => {
-  const li = evt.target.closest('li[data-id]'); if (li) selectField(li.dataset.id);
+$('elList').addEventListener('click', (evt) => {
+  const li = evt.target.closest('li[data-id]'); if (!li) return;
+  const id = li.dataset.id;
+  if (evt.shiftKey || evt.ctrlKey || evt.metaKey) {
+    if (selection.includes(id)) setSelection(selection.filter(x => x !== id));
+    else setSelection(selection.concat(id), id);
+  } else setSelection([id], id);
 });
 
-function selectField(id) {
-  selectedId = id;
-  renderFieldList(); renderProps(); renderFontList(); render();
+/* =========================================================================
+   Farbsteuerung (Farbwähler + Farbfelder)
+   ========================================================================= */
+function colorCtl(hostId, value, onPick, allowNone) {
+  const host = $(hostId);
+  const hex = resolveColor(value) || '#ffffff';
+  let h = '<div class="cc"><input type="color" value="' + hex + '" title="Eigene Farbe">';
+  if (allowNone) h += '<button class="chip none' + (!value ? ' on' : '') + '" data-c="" title="Keine / transparent"></button>';
+  for (const s of state.swatches) h += '<button class="chip' + (value === '@' + s.id ? ' on' : '') + '" data-c="@' + s.id + '" style="background:' + s.color + '" title="' + esc(s.name || s.color) + '"></button>';
+  host.innerHTML = h + '</div>';
+  host.querySelector('input').oninput = (e) => onPick(e.target.value, false);
+  host.querySelectorAll('.chip').forEach(b => b.onclick = () => onPick(b.dataset.c, true));
 }
+function renderSwatches() {
+  const g = $('swatchGrid');
+  g.innerHTML = state.swatches.map(s => '<button class="chip' + (s.id === activeSwatch ? ' on' : '') + '" data-id="' + s.id + '" style="background:' + s.color + '" title="' + esc(s.name || s.color) + '"></button>').join('');
+  const s = state.swatches.find(x => x.id === activeSwatch);
+  $('swDel').disabled = !s;
+  $('swName').disabled = !s;
+  if (s) { $('swColor').value = s.color; if (document.activeElement !== $('swName')) $('swName').value = s.name || ''; }
+  else $('swName').value = '';
+}
+$('swatchGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  activeSwatch = b.dataset.id; renderSwatches();
+});
+$('swColor').addEventListener('input', () => {
+  const s = state.swatches.find(x => x.id === activeSwatch); if (!s) return;
+  s.color = $('swColor').value; renderSwatches(); renderProps(); changed();
+});
+$('swName').addEventListener('input', () => {
+  const s = state.swatches.find(x => x.id === activeSwatch); if (!s) return;
+  s.name = $('swName').value; changed(false);
+});
+$('swAdd').addEventListener('click', () => {
+  const s = { id: 's' + Math.random().toString(36).slice(2, 8), name: '', color: $('swColor').value };
+  state.swatches.push(s); activeSwatch = s.id; renderSwatches(); renderProps(); changed(false);
+  $('swName').focus();
+});
+$('swDel').addEventListener('click', () => {
+  const s = state.swatches.find(x => x.id === activeSwatch); if (!s) return;
+  const ref = '@' + s.id;
+  // Elemente, die das Farbfeld verwenden, behalten die Farbe als feste Farbe
+  const fix = (o, k) => { if (o[k] === ref) o[k] = s.color; };
+  for (const el of state.fields) {
+    fix(el, 'color'); fix(el, 'fill'); fix(el, 'stroke');
+    if (el.filter) { fix(el.filter, 'ink'); fix(el.filter, 'light'); fix(el.filter, 'paper'); }
+  }
+  state.swatches = state.swatches.filter(x => x !== s); activeSwatch = null;
+  renderSwatches(); renderProps(); changed();
+});
 
+/* =========================================================================
+   Eigenschaften
+   ========================================================================= */
 function renderProps() {
-  const f = sel();
-  $('noSel').classList.toggle('hidden', !!f);
-  $('propForm').classList.toggle('hidden', !f);
-  ['btnDup', 'btnDel', 'btnUp', 'btnDown'].forEach(b => $(b).disabled = !f);
-  if (!f) return;
-  if (document.activeElement !== $('pText')) $('pText').value = f.text;
-  const c = findCatalog(f.font);
-  fillVariants(f);
-  $('pSize').value = f.size; $('pLine').value = f.lineHeight; $('pTrack').value = f.tracking;
-  $('pColor').value = f.color;
-  document.querySelectorAll('#pAlign button').forEach(b => b.classList.toggle('on', b.dataset.a === f.align));
+  const els = selEls(), p = primary();
+  $('noSel').classList.toggle('hidden', !!p);
+  $('propsAll').classList.toggle('hidden', !p);
+  ['btnDup', 'btnDel', 'btnUp', 'btnDown'].forEach(b => $(b).disabled = !p);
+  if (!p) return;
+  const types = new Set(els.map(e => e.type));
+  $('selTitle').textContent = els.length > 1 ? els.length + ' Elemente ausgewählt' : ({ text: 'Textfeld', image: 'Bild', rect: 'Farbfläche' })[p.type];
+  $('distH').disabled = $('distV').disabled = els.length < 3;
+  $('sameW').disabled = els.length < 2;
+  $('propsText').classList.toggle('hidden', !types.has('text') || p.type !== 'text' && !types.has('text'));
+  $('propsImage').classList.toggle('hidden', p.type !== 'image');
+  $('propsRect').classList.toggle('hidden', p.type !== 'rect');
   syncGeometryInputs();
-  renderFontStatus();
+  const t = p.type === 'text' ? p : selOf('text')[0];
+  if (t) {
+    if (document.activeElement !== $('pText')) $('pText').value = t.text;
+    $('pText').disabled = selOf('text').length > 1;
+    fillVariants(t);
+    $('pSize').value = t.size; $('pLine').value = t.lineHeight; $('pTrack').value = t.tracking;
+    document.querySelectorAll('#pAlign button').forEach(b => b.classList.toggle('on', b.dataset.a === t.align));
+    colorCtl('ccText', t.color, (c) => { selOf('text').forEach(f => f.color = c); changed(); renderProps(); });
+    renderFontStatus();
+  }
+  if (p.type === 'image') renderImageProps(p);
+  if (p.type === 'rect') {
+    colorCtl('ccFill', p.fill, (c) => { selOf('rect').forEach(r => r.fill = c); changed(); renderProps(); }, true);
+    colorCtl('ccStroke', p.stroke, (c) => { selOf('rect').forEach(r => { r.stroke = c; if (c && !r.strokeWidth) r.strokeWidth = 1; }); changed(); renderProps(); }, true);
+    $('rStroke').value = p.strokeWidth || 0; $('rRadius').value = p.radius || 0; $('rOpacity').value = Math.round((p.opacity ?? 1) * 100);
+  }
+}
+function renderImageProps(el) {
+  const F = el.filter;
+  $('iMode').value = F.mode;
+  $('iBright').value = F.brightness; $('oBright').textContent = F.brightness;
+  $('iContrast').value = F.contrast; $('oContrast').textContent = F.contrast;
+  $('iInvert').checked = !!F.invert;
+  $('iDpi').value = F.dpi; $('oDpi').textContent = F.dpi;
+  $('iCell').value = F.cell; $('oCell').textContent = F.cell;
+  $('iAngle').value = F.angle; $('oAngle').textContent = F.angle + '°';
+  const m = F.mode;
+  $('iResRow').classList.toggle('hidden', !(m === 'threshold' || m === 'dither'));
+  $('iCellRow').classList.toggle('hidden', !(m === 'dots' || m === 'lines'));
+  $('iInkRow').classList.toggle('hidden', m === 'original' || m === 'gray');
+  $('iLightRow').classList.toggle('hidden', m !== 'duotone');
+  $('iPaperRow').classList.toggle('hidden', m === 'original' || m === 'gray' || m === 'duotone');
+  $('iInkLabel').textContent = m === 'duotone' ? 'Dunkle Farbe' : 'Druckfarbe';
+  const setF = (k) => (c) => { selOf('image').forEach(im => im.filter[k] = c); changed(); renderProps(); };
+  colorCtl('ccInk', F.ink, setF('ink'));
+  colorCtl('ccLight', F.light, setF('light'));
+  colorCtl('ccPaper', F.paper, setF('paper'), true);
 }
 function syncGeometryInputs() {
-  const f = sel(); if (!f) return;
-  for (const [id, key] of [['pX', 'x'], ['pY', 'y'], ['pW', 'w']]) if (document.activeElement !== $(id)) $(id).value = f[key];
+  const p = primary(); if (!p) return;
+  const vals = { pX: p.x, pY: p.y, pW: p.w, pH: round(elHeight(p), 2) };
+  for (const [id, v] of Object.entries(vals)) if (document.activeElement !== $(id)) $(id).value = round(v, 2);
+  $('pH').disabled = p.type !== 'rect';
+  $('pH').title = p.type === 'rect' ? '' : (p.type === 'text' ? 'Ergibt sich aus dem Text' : 'Ergibt sich aus dem Seitenverhältnis des Bildes');
 }
 function fillVariants(f) {
   const c = findCatalog(f.font);
@@ -658,7 +1162,7 @@ function fillVariants(f) {
     '<option value="' + w + '|' + s + '"' + (w === f.font.weight && s === f.font.style ? ' selected' : '') + '>' + variantLabel(w, s) + '</option>').join('');
 }
 function renderFontStatus() {
-  const f = sel(); const el = $('fontStatus');
+  const f = primaryText() || selOf('text')[0]; const el = $('fontStatus');
   if (!f) return;
   const e = fontCache[fontKey(f.font)];
   el.classList.remove('err');
@@ -667,8 +1171,8 @@ function renderFontStatus() {
   else el.textContent = f.font.family + ' · ' + variantLabel(f.font.weight, f.font.style) + ' · ' + (e.format || '').toUpperCase();
 }
 
-/* Eingaben */
-$('pText').addEventListener('input', () => { const f = sel(); if (!f) return; f.text = $('pText').value; changed(); renderFieldList(); });
+/* Eingaben: Text */
+$('pText').addEventListener('input', () => { const f = primaryText() || selOf('text')[0]; if (!f) return; f.text = $('pText').value; changed(); renderElList(); });
 $('pCategory').addEventListener('change', renderFontList);
 $('fontSearch').addEventListener('input', renderFontList);
 $('fontSearch').addEventListener('keydown', fontListKeys);
@@ -679,62 +1183,149 @@ $('fontList').addEventListener('click', (evt) => {
 });
 $('previewText').addEventListener('input', updatePreviewTexts);
 $('btnPreviewField').addEventListener('click', () => {
-  const f = sel(); if (!f) return;
+  const f = primaryText() || selOf('text')[0]; if (!f) return;
   $('previewText').value = f.text.split('\n').find(l => l.trim()) || ''; updatePreviewTexts();
 });
 $('pVariant').addEventListener('change', () => {
-  const f = sel(); if (!f) return;
   const [w, s] = $('pVariant').value.split('|');
-  f.font = Object.assign({}, f.font, { weight: +w, style: s });
+  const ref = primaryText() || selOf('text')[0]; if (!ref) return;
+  // Schnitt für alle ausgewählten Textfelder derselben Schrift übernehmen
+  for (const f of selOf('text')) if (f.font.source === ref.font.source && f.font.id === ref.font.id) f.font = Object.assign({}, f.font, { weight: +w, style: s });
   changed(); renderFontStatus();
 });
-const numInput = (id, key, min) => $(id).addEventListener('input', () => {
-  const f = sel(); if (!f) return;
+const textNum = (id, key, min) => $(id).addEventListener('input', () => {
   const v = parseFloat($(id).value); if (!isFinite(v)) return;
-  f[key] = min !== undefined ? Math.max(min, v) : v;
-  changed(); if (key === 'size') renderFieldList();
+  selOf('text').forEach(f => f[key] = min !== undefined ? Math.max(min, v) : v);
+  changed(); if (key === 'size') renderElList();
 });
-numInput('pSize', 'size', 1); numInput('pLine', 'lineHeight', 0.3); numInput('pTrack', 'tracking');
-numInput('pX', 'x'); numInput('pY', 'y'); numInput('pW', 'w', 5);
-$('pColor').addEventListener('input', () => { const f = sel(); if (!f) return; f.color = $('pColor').value; changed(); });
+textNum('pSize', 'size', 1); textNum('pLine', 'lineHeight', 0.3); textNum('pTrack', 'tracking');
 $('pAlign').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); const f = sel(); if (!b || !f) return;
-  f.align = b.dataset.a; changed(); renderProps();
+  const b = e.target.closest('button'); if (!b) return;
+  selOf('text').forEach(f => f.align = b.dataset.a); changed(); renderProps();
 });
 
-/* Feldverwaltung */
-$('btnAdd').addEventListener('click', () => {
-  const last = sel() || state.fields[state.fields.length - 1];
-  const f = {
-    id: uid(), text: 'Neuer Text',
+/* Eingaben: Geometrie & Ausrichten */
+$('pX').addEventListener('input', () => { const p = primary(), v = parseFloat($('pX').value); if (p && isFinite(v)) { p.x = v; changed(); } });
+$('pY').addEventListener('input', () => { const p = primary(), v = parseFloat($('pY').value); if (p && isFinite(v)) { p.y = v; changed(); } });
+$('pW').addEventListener('input', () => { const v = parseFloat($('pW').value); if (!isFinite(v) || v < 2) return; selEls().forEach(el => el.w = v); changed(); });
+$('pH').addEventListener('input', () => { const v = parseFloat($('pH').value); if (!isFinite(v) || v < 1) return; selOf('rect').forEach(el => el.h = v); changed(); });
+$('alignBar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) alignSel(b.dataset.al); });
+$('distH').addEventListener('click', () => distribute('h'));
+$('distV').addEventListener('click', () => distribute('v'));
+$('sameW').addEventListener('click', () => { const p = primary(); if (!p) return; selEls().forEach(el => el.w = p.w); changed(); syncGeometryInputs(); });
+$('fullW').addEventListener('click', () => {
+  const m = state.page.margin || 0;
+  selEls().forEach(el => { el.x = m; el.w = round(state.page.w - 2 * m, 2); }); changed(); syncGeometryInputs();
+});
+
+/* Eingaben: Bild */
+const imgSet = (fn) => { selOf('image').forEach(el => fn(el.filter)); changed(); renderProps(); renderElList(); };
+$('iMode').addEventListener('change', () => imgSet(F => F.mode = $('iMode').value));
+$('iBright').addEventListener('input', () => imgSet(F => F.brightness = +$('iBright').value));
+$('iContrast').addEventListener('input', () => imgSet(F => F.contrast = +$('iContrast').value));
+$('iInvert').addEventListener('change', () => imgSet(F => F.invert = $('iInvert').checked));
+$('iDpi').addEventListener('input', () => imgSet(F => F.dpi = +$('iDpi').value));
+$('iCell').addEventListener('input', () => imgSet(F => F.cell = +$('iCell').value));
+$('iAngle').addEventListener('input', () => imgSet(F => F.angle = +$('iAngle').value));
+
+/* Eingaben: Farbfläche */
+$('rStroke').addEventListener('input', () => { const v = parseFloat($('rStroke').value); if (!isFinite(v)) return; selOf('rect').forEach(r => r.strokeWidth = Math.max(0, v)); changed(); });
+$('rRadius').addEventListener('input', () => { const v = parseFloat($('rRadius').value); if (!isFinite(v)) return; selOf('rect').forEach(r => r.radius = Math.max(0, v)); changed(); });
+$('rOpacity').addEventListener('input', () => { const v = parseFloat($('rOpacity').value); if (!isFinite(v)) return; selOf('rect').forEach(r => r.opacity = clamp(v, 0, 100) / 100); changed(); });
+
+/* Elemente anlegen / verwalten */
+function nextY(h) {
+  const bottom = state.fields.reduce((m, x) => Math.max(m, x.y + elHeight(x)), 0);
+  const m = state.page.margin || 20;
+  return bottom + 8 + h < state.page.h - m ? round(bottom + 8, 1) : m;
+}
+function addElement(el) { state.fields.push(el); setSelection([el.id], el.id); changed(); }
+$('btnAddText').addEventListener('click', () => {
+  const last = selOf('text')[0] || state.fields.slice().reverse().find(e => e.type === 'text');
+  const m = state.page.margin || 20;
+  addElement({
+    id: uid(), type: 'text', text: 'Neuer Text',
     font: last ? Object.assign({}, last.font) : { source: 'fontsource', id: 'roboto', family: 'Roboto', weight: 400, style: 'normal' },
     size: last ? last.size : 14, lineHeight: last ? last.lineHeight : 1.3, tracking: 0, align: 'left',
-    color: last ? last.color : '#1f2328', x: 20, y: 20, w: Math.min(120, state.page.w - 40),
-  };
-  // unterhalb der bestehenden Felder platzieren, wenn möglich
-  const bottom = state.fields.reduce((m, x) => Math.max(m, x.y + layoutField(x).height), 0);
-  if (bottom + 10 < state.page.h - 20) f.y = round(bottom + 8, 1);
-  state.fields.push(f); selectField(f.id); changed();
+    color: last ? last.color : '@s0', x: m, y: nextY(10), w: round(Math.min(120, state.page.w - 2 * m), 1),
+  });
   $('pText').focus(); $('pText').select();
 });
-$('btnDup').addEventListener('click', () => {
-  const f = sel(); if (!f) return;
-  const c = JSON.parse(JSON.stringify(f)); c.id = uid(); c.x += 5; c.y += 5;
-  state.fields.splice(state.fields.indexOf(f) + 1, 0, c); selectField(c.id); changed();
+$('btnAddRect').addEventListener('click', () => {
+  const m = state.page.margin || 20;
+  addElement({ id: uid(), type: 'rect', x: m, y: nextY(30), w: round(state.page.w - 2 * m, 1), h: 30, fill: '@s5', stroke: '', strokeWidth: 0, radius: 0, opacity: 1 });
 });
-function deleteField() {
-  const f = sel(); if (!f) return;
-  const i = state.fields.indexOf(f); state.fields.splice(i, 1);
-  const next = state.fields[Math.min(i, state.fields.length - 1)];
-  selectField(next ? next.id : null); changed();
+$('btnAddImage').addEventListener('click', () => $('fileImage').click());
+$('fileImage').addEventListener('change', async () => {
+  for (const file of $('fileImage').files) {
+    try {
+      const { url, w, h } = await readImage(file);
+      const imgId = 'i' + Math.random().toString(36).slice(2, 9);
+      state.images[imgId] = url;
+      const m = state.page.margin || 20;
+      const maxW = state.page.w - 2 * m;
+      const wmm = round(Math.min(maxW, w / 150 * 25.4), 1);
+      addElement({ id: uid(), type: 'image', name: file.name.replace(/\.[^.]+$/, ''), img: imgId, natW: w, natH: h, x: m, y: nextY(wmm * h / w), w: wmm, filter: defaultFilter() });
+    } catch (e) { toast('„' + file.name + '“ konnte nicht gelesen werden.'); }
+  }
+  $('fileImage').value = '';
+});
+function readImage(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = reject;
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = reject;
+      im.onload = () => {
+        let w = im.naturalWidth, h = im.naturalHeight, url = fr.result;
+        const MAX = 3000;
+        if (Math.max(w, h) > MAX) {
+          // sehr grosse Bilder verkleinern, damit das Projekt handlich bleibt
+          const s = MAX / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s);
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(im, 0, 0, w, h);
+          url = file.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92);
+        }
+        resolve({ url, w, h });
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
 }
-$('btnDel').addEventListener('click', deleteField);
+function duplicateSel() {
+  const els = selEls(); if (!els.length) return;
+  const ids = [];
+  for (const el of els) {
+    const c = JSON.parse(JSON.stringify(el)); c.id = uid(); c.x += 5; c.y += 5;
+    state.fields.splice(state.fields.indexOf(el) + 1, 0, c); ids.push(c.id);
+  }
+  setSelection(ids); changed();
+}
+function deleteSel() {
+  const els = selEls(); if (!els.length) return;
+  const idx = state.fields.indexOf(els[0]);
+  state.fields = state.fields.filter(e => !els.includes(e));
+  cleanupImages();
+  const next = state.fields[Math.min(idx, state.fields.length - 1)];
+  setSelection(next ? [next.id] : []); changed();
+}
+function cleanupImages() {
+  const used = new Set(state.fields.filter(e => e.type === 'image').map(e => e.img));
+  for (const k of Object.keys(state.images)) if (!used.has(k)) { delete state.images[k]; delete imgEls[k]; }
+}
+$('btnDup').addEventListener('click', duplicateSel);
+$('btnDel').addEventListener('click', deleteSel);
 function moveLayer(dir) {
-  const f = sel(); if (!f) return;
-  const i = state.fields.indexOf(f), j = i + dir;
-  if (j < 0 || j >= state.fields.length) return;
-  [state.fields[i], state.fields[j]] = [state.fields[j], state.fields[i]];
-  renderFieldList(); changed();
+  const els = selEls(); if (!els.length) return;
+  const order = dir > 0 ? els.slice().sort((a, b) => state.fields.indexOf(b) - state.fields.indexOf(a)) : els.slice().sort((a, b) => state.fields.indexOf(a) - state.fields.indexOf(b));
+  for (const el of order) {
+    const i = state.fields.indexOf(el), j = i + dir;
+    if (j < 0 || j >= state.fields.length || els.includes(state.fields[j])) continue;
+    [state.fields[i], state.fields[j]] = [state.fields[j], state.fields[i]];
+  }
+  renderElList(); changed();
 }
 $('btnUp').addEventListener('click', () => moveLayer(1));
 $('btnDown').addEventListener('click', () => moveLayer(-1));
@@ -743,17 +1334,14 @@ $('btnDown').addEventListener('click', () => moveLayer(-1));
 function renderPage() {
   const p = state.page;
   $('pageFormat').value = p.format; $('pageOrient').value = p.orient;
-  $('pageW').value = p.w; $('pageH').value = p.h; $('pageBg').value = p.bg; $('pageBgExport').checked = !!p.bgExport;
+  $('pageW').value = p.w; $('pageH').value = p.h; $('pageMargin').value = p.margin;
+  $('pageBg').value = p.bg; $('pageBgExport').checked = !!p.bgExport;
 }
 function applyFormat() {
   const p = state.page;
   p.format = $('pageFormat').value; p.orient = $('pageOrient').value;
-  if (FORMATS[p.format]) {
-    const [a, b] = FORMATS[p.format];
-    [p.w, p.h] = p.orient === 'landscape' ? [b, a] : [a, b];
-  } else if ((p.orient === 'landscape') !== (p.w > p.h)) {
-    [p.w, p.h] = [p.h, p.w];
-  }
+  if (FORMATS[p.format]) { const [a, b] = FORMATS[p.format]; [p.w, p.h] = p.orient === 'landscape' ? [b, a] : [a, b]; }
+  else if ((p.orient === 'landscape') !== (p.w > p.h)) [p.w, p.h] = [p.h, p.w];
   renderPage(); changed();
 }
 $('pageFormat').addEventListener('change', applyFormat);
@@ -764,6 +1352,7 @@ for (const [id, key] of [['pageW', 'w'], ['pageH', 'h']]) {
     state.page[key] = v; state.page.format = 'custom'; $('pageFormat').value = 'custom'; changed();
   });
 }
+$('pageMargin').addEventListener('input', () => { const v = parseFloat($('pageMargin').value); if (!isFinite(v) || v < 0) return; state.page.margin = v; changed(); });
 $('pageBg').addEventListener('input', () => { state.page.bg = $('pageBg').value; changed(); });
 $('pageBgExport').addEventListener('change', () => { state.page.bgExport = $('pageBgExport').checked; changed(); });
 
@@ -773,34 +1362,42 @@ $('chkFrames').addEventListener('change', render);
 window.addEventListener('resize', () => { if (zoom === 'fit') render(); });
 
 /* =========================================================================
-   Speichern / Laden
+   Speichern / Laden (automatisch im Browser über IndexedDB)
    ========================================================================= */
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('textfeld-editor', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbSet(k, v) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function idbGet(k) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
 let saveTimer = null;
 function changed(rerender = true) {
   if (rerender) render();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-    catch (e) {
-      // zu gross (z. B. viele eigene Schriften): ohne eigene Schriften sichern
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, state, { uploads: {} }))); } catch (e2) { /* ignorieren */ }
-    }
-  }, 400);
+    const json = JSON.stringify(state);
+    idbSet('projekt', json).catch(() => { try { localStorage.setItem(LEGACY_KEY, json); } catch (e) { /* zu gross */ } });
+  }, 500);
 }
 function loadState(obj) {
-  const d = defaultState();
-  state = {
-    page: Object.assign(d.page, obj.page || {}),
-    fields: Array.isArray(obj.fields) ? obj.fields : [],
-    uploads: obj.uploads || {},
-  };
-  selectedId = state.fields[0] ? state.fields[0].id : null;
-  addUploadsToCatalog(); renderFontList();
-  renderPage(); renderFieldList(); renderProps(); render();
+  state = normalizeState(obj);
+  for (const k of Object.keys(procCache)) delete procCache[k];
+  for (const k of Object.keys(imgEls)) delete imgEls[k];
+  addUploadsToCatalog();
+  renderPage(); renderSwatches();
+  setSelection(state.fields[0] ? [state.fields[0].id] : []);
 }
 $('btnSave').addEventListener('click', () => {
-  const name = safeName(state.fields[0] && state.fields[0].text.split('\n')[0]);
-  download(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }), name + '.json');
+  download(new Blob([JSON.stringify(state)], { type: 'application/json' }), exportName() + '.json');
 });
 $('btnOpen').addEventListener('click', () => $('fileProject').click());
 $('fileProject').addEventListener('change', async () => {
@@ -811,7 +1408,7 @@ $('fileProject').addEventListener('change', async () => {
 });
 $('btnNew').addEventListener('click', () => {
   if (!confirm('Möchten Sie ein neues Projekt beginnen? Nicht gespeicherte Änderungen gehen verloren.')) return;
-  loadState({ page: state.page, fields: [], uploads: state.uploads }); changed();
+  loadState({ page: state.page, swatches: state.swatches, fields: [], uploads: state.uploads }); changed();
 });
 
 /* Eigene Schriften */
@@ -823,10 +1420,9 @@ $('fileFont').addEventListener('change', async () => {
       const buf = await file.arrayBuffer();
       if (fontFormat(buf) === 'woff2') throw new Error('WOFF2 wird nicht unterstützt');
       const font = opentype.parse(buf);
-      const names = font.names;
       const pick = (n) => n && (n.de || n.en || Object.values(n)[0]);
-      const family = pick(names.preferredFamily) || pick(names.fontFamily) || file.name;
-      const sub = pick(names.preferredSubfamily) || pick(names.fontSubfamily) || '';
+      const family = pick(font.names.preferredFamily) || pick(font.names.fontFamily) || file.name;
+      const sub = pick(font.names.preferredSubfamily) || pick(font.names.fontSubfamily) || '';
       const weight = (font.tables.os2 && font.tables.os2.usWeightClass) || 400;
       const style = /italic|oblique|kursiv/i.test(sub) ? 'italic' : 'normal';
       const id = safeName(family + '-' + sub + '-' + file.name);
@@ -835,28 +1431,31 @@ $('fileFont').addEventListener('change', async () => {
     } catch (e) { toast('„' + file.name + '“ konnte nicht gelesen werden: ' + e.message); }
   }
   $('fileFont').value = '';
-  addUploadsToCatalog(); renderFontList();
+  addUploadsToCatalog();
   if (last) {
-    const f = sel();
-    if (f) {
-      const u = state.uploads[last];
-      f.font = { source: 'upload', id: last, family: u.family, weight: u.weight, style: u.style };
-    }
-    changed(); renderProps(); renderFieldList(); renderFontList();
-    toast('Schrift hinzugefügt' + (f ? ' und dem ausgewählten Feld zugewiesen.' : '.'));
-  }
+    const u = state.uploads[last];
+    const texts = selOf('text');
+    texts.forEach(f => f.font = { source: 'upload', id: last, family: u.family, weight: u.weight, style: u.style });
+    changed(); renderProps(); renderElList(); renderFontList();
+    toast('Schrift hinzugefügt' + (texts.length ? ' und den ausgewählten Textfeldern zugewiesen.' : '.'));
+  } else renderFontList();
 });
 
 /* =========================================================================
    Export
    ========================================================================= */
 async function allFontsReady() {
-  const entries = state.fields.map(f => ensureFont(f.font));
-  await Promise.all(entries.map(e => e.promise));
-  const bad = state.fields.filter(f => fontCache[fontKey(f.font)].status !== 'ready');
+  const texts = state.fields.filter(e => e.type === 'text');
+  await Promise.all(texts.map(f => ensureFont(f.font).promise));
+  const bad = texts.filter(f => fontCache[fontKey(f.font)].status !== 'ready');
   if (bad.length) throw new Error('Für ' + bad.length + ' Textfeld(er) konnte die Schrift nicht geladen werden.');
+  const imgs = state.fields.filter(e => e.type === 'image');
+  await Promise.all(imgs.map(el => { const im = imageEl(el.img); return im && !im.complete ? new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); }) : null; }));
 }
-function exportName() { return safeName(state.fields[0] && state.fields[0].text.split('\n')[0]); }
+function exportName() {
+  const t = state.fields.find(e => e.type === 'text');
+  return safeName(t && t.text.split('\n')[0]);
+}
 
 async function exportSVG() {
   await allFontsReady();
@@ -865,14 +1464,17 @@ async function exportSVG() {
   let defs = '', body = '';
   if (p.bgExport) body += '<rect width="' + p.w + '" height="' + p.h + '" fill="' + p.bg + '"/>\n';
   const embedded = {};
-  for (const f of state.fields) {
-    const lay = layoutField(f);
+  for (const el of state.fields) {
+    if (el.type === 'rect') { body += rectSvg(el, el.h) + '\n'; continue; }
+    if (el.type === 'image') { const res = processImage(el); if (res) body += '<g>' + imageSvg(el, elHeight(el), res, true) + '</g>\n'; continue; }
+    const lay = layoutField(el);
+    const color = resolveColor(el.color);
     if (!asText) {
       const d = lay.lines.map(L => linePath(L, lay).toPathData(3)).join('');
-      if (d) body += '<path fill="' + esc(f.color) + '" d="' + d + '"><title>' + esc(f.text) + '</title></path>\n';
+      if (d) body += '<path fill="' + esc(color) + '" d="' + d + '"><title>' + esc(el.text) + '</title></path>\n';
       continue;
     }
-    const key = fontKey(f.font);
+    const key = fontKey(el.font);
     const fam = 'tf-' + key.replace(/[^a-z0-9]+/gi, '-');
     if (!embedded[key]) {
       const e = fontCache[key];
@@ -881,35 +1483,49 @@ async function exportSVG() {
       defs += '@font-face{font-family:"' + fam + '";src:url(data:' + mime + ';base64,' + bufToBase64(e.buffer) + ') format("' + fmt + '");}\n';
       embedded[key] = true;
     }
-    const sizeMm = round(f.size * PT, 4);
-    body += '<g font-family="' + fam + ', \'' + esc(f.font.family) + '\'" font-size="' + sizeMm + '" fill="' + esc(f.color) + '"' +
-      (f.tracking ? ' letter-spacing="' + round(lay.trackMm, 4) + '"' : '') + ' xml:space="preserve">\n';
+    body += '<g font-family="' + fam + ', \'' + esc(el.font.family) + '\'" font-size="' + round(el.size * PT, 4) + '" fill="' + esc(color) + '"' +
+      (el.tracking ? ' letter-spacing="' + round(lay.trackMm, 4) + '"' : '') + ' xml:space="preserve">\n';
     for (const L of lay.lines) if (L.text) body += '  <text x="' + round(L.x, 3) + '" y="' + round(L.baseline, 3) + '">' + esc(L.text) + '</text>\n';
     body += '</g>\n';
   }
   const svg = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<svg xmlns="http://www.w3.org/2000/svg" width="' + p.w + 'mm" height="' + p.h + 'mm" viewBox="0 0 ' + p.w + ' ' + p.h + '">\n' +
+    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + p.w + 'mm" height="' + p.h + 'mm" viewBox="0 0 ' + p.w + ' ' + p.h + '">\n' +
     (defs ? '<defs><style>\n' + defs + '</style></defs>\n' : '') + body + '</svg>\n';
   download(new Blob([svg], { type: 'image/svg+xml' }), exportName() + '.svg');
 }
 
-function hexToRgb(hex) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); const n = m ? parseInt(m[1], 16) : 0;
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function drawPathPdf(doc, path) {
+function pdfPathCommands(doc, cmds, ox = 0, oy = 0) {
   let cx = 0, cy = 0, sx = 0, sy = 0, any = false;
-  for (const c of path.commands) {
-    if (c.type === 'M') { doc.moveTo(c.x, c.y); cx = sx = c.x; cy = sy = c.y; any = true; }
-    else if (c.type === 'L') { doc.lineTo(c.x, c.y); cx = c.x; cy = c.y; }
-    else if (c.type === 'C') { doc.curveTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y); cx = c.x; cy = c.y; }
+  for (const c of cmds) {
+    if (c.type === 'M') { doc.moveTo(c.x + ox, c.y + oy); cx = sx = c.x; cy = sy = c.y; any = true; }
+    else if (c.type === 'L') { doc.lineTo(c.x + ox, c.y + oy); cx = c.x; cy = c.y; }
+    else if (c.type === 'C') { doc.curveTo(c.x1 + ox, c.y1 + oy, c.x2 + ox, c.y2 + oy, c.x + ox, c.y + oy); cx = c.x; cy = c.y; }
     else if (c.type === 'Q') {
       const x1 = cx + 2 / 3 * (c.x1 - cx), y1 = cy + 2 / 3 * (c.y1 - cy);
       const x2 = c.x + 2 / 3 * (c.x1 - c.x), y2 = c.y + 2 / 3 * (c.y1 - c.y);
-      doc.curveTo(x1, y1, x2, y2, c.x, c.y); cx = c.x; cy = c.y;
+      doc.curveTo(x1 + ox, y1 + oy, x2 + ox, y2 + oy, c.x + ox, c.y + oy); cx = c.x; cy = c.y;
     } else if (c.type === 'Z') { doc.close(); cx = sx; cy = sy; }
   }
   return any;
+}
+function pdfHalftone(doc, el, res) {
+  const ox = el.x, oy = el.y, K = 0.5523;
+  let any = false;
+  for (const [x, y, r] of res.dots) {
+    const X = x + ox, Y = y + oy, k = r * K;
+    doc.moveTo(X + r, Y);
+    doc.curveTo(X + r, Y + k, X + k, Y + r, X, Y + r);
+    doc.curveTo(X - k, Y + r, X - r, Y + k, X - r, Y);
+    doc.curveTo(X - r, Y - k, X - k, Y - r, X, Y - r);
+    doc.curveTo(X + k, Y - r, X + r, Y - k, X + r, Y);
+    doc.close(); any = true;
+  }
+  for (const p of res.polys) {
+    doc.moveTo(p[0][0] + ox, p[0][1] + oy);
+    for (let i = 1; i < p.length; i++) doc.lineTo(p[i][0] + ox, p[i][1] + oy);
+    doc.close(); any = true;
+  }
+  if (any) doc.fill();
 }
 
 async function exportPDF() {
@@ -922,12 +1538,37 @@ async function exportPDF() {
   const asText = $('chkPdfText').checked;
   const registered = {};
   let fallback = 0;
-  for (const f of state.fields) {
-    const lay = layoutField(f);
-    const key = fontKey(f.font);
+  for (const el of state.fields) {
+    if (el.type === 'rect') {
+      const fill = resolveColor(el.fill), stroke = resolveColor(el.stroke), sw = (el.strokeWidth || 0) * PT;
+      const style = (fill ? 'F' : '') + (stroke && sw ? 'D' : '');
+      if (!style) continue;
+      const op = el.opacity ?? 1;
+      if (op < 1) { doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: op, 'stroke-opacity': op })); }
+      if (fill) doc.setFillColor(...hexToRgb(fill));
+      if (stroke && sw) { doc.setDrawColor(...hexToRgb(stroke)); doc.setLineWidth(sw); }
+      if (el.radius) doc.roundedRect(el.x, el.y, el.w, el.h, el.radius, el.radius, style);
+      else doc.rect(el.x, el.y, el.w, el.h, style);
+      if (op < 1) doc.restoreGraphicsState();
+      continue;
+    }
+    if (el.type === 'image') {
+      const res = processImage(el); if (!res) continue;
+      const h = elHeight(el), paperC = resolveColor(el.filter.paper);
+      if (res.kind === 'vector') {
+        if (paperC) { doc.setFillColor(...hexToRgb(paperC)); doc.rect(el.x, el.y, el.w, h, 'F'); }
+        doc.setFillColor(...hexToRgb(resolveColor(el.filter.ink)));
+        pdfHalftone(doc, el, res);
+      } else {
+        doc.addImage(res.url, 'PNG', el.x, el.y, el.w, h, undefined, 'FAST');
+      }
+      continue;
+    }
+    const lay = layoutField(el);
+    const key = fontKey(el.font);
     const e = fontCache[key];
     let useText = asText && e.format === 'ttf';
-    if (useText && !registered[key]) {
+    if (useText && !(key in registered)) {
       const name = 'F' + Object.keys(registered).length;
       try {
         doc.addFileToVFS(name + '.ttf', bufToBase64(e.buffer));
@@ -936,22 +1577,14 @@ async function exportPDF() {
       } catch (err) { registered[key] = null; }
     }
     if (useText && !registered[key]) useText = false;
-    const rgb = hexToRgb(f.color);
+    const rgb = hexToRgb(resolveColor(el.color));
     if (useText) {
-      doc.setFont(registered[key], 'normal');
-      doc.setFontSize(f.size);
-      doc.setTextColor(...rgb);
-      for (const L of lay.lines) {
-        if (!L.text) continue;
-        doc.text(L.text, L.x, L.baseline, { baseline: 'alphabetic', charSpace: lay.trackMm || 0 });
-      }
+      doc.setFont(registered[key], 'normal'); doc.setFontSize(el.size); doc.setTextColor(...rgb);
+      for (const L of lay.lines) if (L.text) doc.text(L.text, L.x, L.baseline, { baseline: 'alphabetic', charSpace: lay.trackMm || 0 });
     } else {
       if (asText) fallback++;
       doc.setFillColor(...rgb);
-      for (const L of lay.lines) {
-        if (!L.text) continue;
-        if (drawPathPdf(doc, linePath(L, lay))) doc.fill();
-      }
+      for (const L of lay.lines) if (L.text && pdfPathCommands(doc, linePath(L, lay).commands)) doc.fill();
     }
   }
   doc.save(exportName() + '.pdf');
@@ -972,13 +1605,13 @@ $('btnPdf').addEventListener('click', guard(exportPDF, 'btnPdf'));
 /* =========================================================================
    Start
    ========================================================================= */
-(function init() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) { const obj = JSON.parse(saved); state = { page: Object.assign(defaultState().page, obj.page), fields: obj.fields || [], uploads: obj.uploads || {} }; }
-  } catch (e) { /* ignorieren */ }
-  selectedId = state.fields[0] ? state.fields[0].id : null;
-  renderPage(); renderFieldList(); renderProps(); render();
+(async function init() {
+  let saved = null;
+  try { saved = await idbGet('projekt'); } catch (e) { /* ignorieren */ }
+  if (!saved) { try { saved = localStorage.getItem(LEGACY_KEY); } catch (e) { /* ignorieren */ } }
+  try { if (saved) state = normalizeState(JSON.parse(saved)); } catch (e) { /* ignorieren */ }
+  renderPage(); renderSwatches();
+  setSelection(state.fields[0] ? [state.fields[0].id] : []);
   loadCatalog();
 })();
 </script>

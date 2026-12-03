@@ -10,6 +10,10 @@ Für den Schriftenkatalog ist eine Internetverbindung nötig; eigene Schriften
 - Schriften: Fontsource (alle Google Fonts und weitere Open-Source-Schriften)
 - Schriftliste mit Vorschau in der jeweiligen Schrift; mit ↑/↓ blättern, die Schrift wird sofort angewendet
 - Pro Textfeld: Schrift, Schnitt, Grösse (pt), Zeilenabstand, Laufweite, Ausrichtung, Farbe, Position, Breite
+- Bilder mit Filtern: Graustufen, Duplex, Strich, Dithering, Punkt- und Linienraster (Raster als Vektoren)
+- Farbflächen mit Füllung, Kontur, Eckenradius und Deckkraft
+- Farbfelder (Projektpalette); verknüpfte Elemente ändern sich mit
+- Mehrfachauswahl, Ausrichten (an Auswahl, Satzspiegel oder Seite), Verteilen, gleiche Breite
 - Export SVG: Text in Kurven oder als editierbarer Text mit eingebetteten Schriften
 - Export PDF: durchsuchbarer Text mit eingebetteten Schriften oder Text in Kurven
 - Projekte werden automatisch im Browser gesichert und lassen sich als `.json` speichern
