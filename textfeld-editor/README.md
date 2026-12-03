@@ -8,6 +8,7 @@ Für den Schriftenkatalog ist eine Internetverbindung nötig; eigene Schriften
 (TTF/OTF/WOFF) funktionieren auch offline.
 
 - Schriften: Fontsource (alle Google Fonts und weitere Open-Source-Schriften)
+- Schriftliste mit Vorschau in der jeweiligen Schrift; mit ↑/↓ blättern, die Schrift wird sofort angewendet
 - Pro Textfeld: Schrift, Schnitt, Grösse (pt), Zeilenabstand, Laufweite, Ausrichtung, Farbe, Position, Breite
 - Export SVG: Text in Kurven oder als editierbarer Text mit eingebetteten Schriften
 - Export PDF: durchsuchbarer Text mit eingebetteten Schriften oder Text in Kurven
