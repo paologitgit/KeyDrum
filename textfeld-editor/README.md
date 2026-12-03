@@ -13,6 +13,8 @@ Für den Schriftenkatalog ist eine Internetverbindung nötig; eigene Schriften
 - Bilder mit Filtern: Graustufen, Duplex, Strich, Dithering, Punkt- und Linienraster (Raster als Vektoren)
 - Farbflächen mit Füllung, Kontur, Eckenradius und Deckkraft
 - Farbfelder (Projektpalette); verknüpfte Elemente ändern sich mit
+- Ebenen (ein-/ausblenden, sperren, umbenennen, Reihenfolge) und gesperrte Elemente
+- Sperren (Laufweite) mit Schnellwahl
 - Mehrfachauswahl, Ausrichten (an Auswahl, Satzspiegel oder Seite), Verteilen, gleiche Breite
 - Export SVG: Text in Kurven oder als editierbarer Text mit eingebetteten Schriften
 - Export PDF: durchsuchbarer Text mit eingebetteten Schriften oder Text in Kurven

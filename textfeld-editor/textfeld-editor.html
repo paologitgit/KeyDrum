@@ -41,6 +41,8 @@
   label { display: block; }
   label > span, .lbl { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
   .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btns.compact { gap: 4px; }
+  .btns.compact button { padding: 3px 7px; font-size: 12px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); }
   .seg button:last-child { border-right: 0; }
@@ -55,6 +57,19 @@
   #elList li .tag { display: inline-block; font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-right: 6px; }
   #elList li small { color: var(--muted); margin-left: 6px; }
   #elList li.empty { color: var(--muted); cursor: default; }
+  #elList li.layer { background: #f3f4f6; font-weight: 600; display: flex; align-items: center; gap: 4px; padding: 4px 6px; }
+  #elList li.layer.active { background: #e3e8f0; box-shadow: inset 3px 0 0 var(--accent); }
+  #elList li.layer .lname { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  #elList li.layer small { font-weight: 400; }
+  #elList li.el { padding-left: 8px; display: flex; align-items: center; gap: 4px; }
+  #elList li.el .lbl-txt { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  #elList li.el.locked .lbl-txt, #elList li.el.dim .lbl-txt { color: var(--muted); }
+  #elList li.el.dim { opacity: .55; }
+  .ic { border: 0; background: transparent; padding: 2px; width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 4px; color: var(--muted); flex: none; }
+  .ic:hover { background: rgba(0,0,0,.06); }
+  .ic.on { color: var(--text); }
+  .ic svg { width: 15px; height: 15px; }
+  .ic.off { opacity: .35; }
   .hint { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
   .status { font-size: 11px; color: var(--muted); min-height: 16px; margin-bottom: 8px; }
   .status.err { color: var(--danger); }
@@ -159,7 +174,7 @@
     </section>
 
     <section>
-      <h2>Elemente</h2>
+      <h2>Ebenen &amp; Elemente</h2>
       <div class="btns" style="margin-bottom:8px">
         <button id="btnAddText" class="primary">+ Text</button>
         <button id="btnAddImage" class="primary">+ Bild …</button>
@@ -167,13 +182,21 @@
         <input id="fileImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple class="hidden">
       </div>
       <ul id="elList"></ul>
-      <div class="btns">
+      <div class="btns compact" style="margin-bottom:6px">
+        <span class="lbl" style="width:100%;margin:0">Element</span>
         <button id="btnDup" title="Auswahl duplizieren (Strg/Cmd + D)">Duplizieren</button>
         <button id="btnDel" class="danger" title="Auswahl löschen (Entf)">Löschen</button>
-        <button id="btnUp" title="Eine Ebene nach vorne">▲</button>
-        <button id="btnDown" title="Eine Ebene nach hinten">▼</button>
+        <button id="btnUp" title="Innerhalb der Ebene nach vorne">▲</button>
+        <button id="btnDown" title="Innerhalb der Ebene nach hinten">▼</button>
       </div>
-      <p class="hint">Mehrere Elemente wählen Sie mit gedrückter Umschalt- oder Strg/Cmd-Taste oder indem Sie in der Vorschau einen Rahmen aufziehen.</p>
+      <div class="btns compact">
+        <span class="lbl" style="width:100%;margin:0">Ebene</span>
+        <button id="layAdd">+ Neue Ebene</button>
+        <button id="layDel" class="danger">Löschen</button>
+        <button id="layUp" title="Ebene nach vorne">▲</button>
+        <button id="layDown" title="Ebene nach hinten">▼</button>
+      </div>
+      <p class="hint">Neue Elemente landen auf der aktiven (markierten) Ebene. Doppelklick auf einen Ebenennamen benennt die Ebene um. Das Auge blendet aus (ausgeblendete Ebenen werden nicht exportiert), das Schloss sperrt gegen versehentliches Verschieben. Mehrfachauswahl: Umschalt- oder Strg/Cmd-Taste oder Rahmen aufziehen.</p>
     </section>
 
     <section>
@@ -239,6 +262,7 @@
           <label><span>Breite</span><input type="number" id="pW" min="2" step="0.5" title="Gilt für alle ausgewählten Elemente"></label>
           <label><span>Höhe</span><input type="number" id="pH" min="1" step="0.5"></label>
         </div>
+        <label class="row one"><span>Ebene</span><select id="pLayer"></select></label>
         <div class="btns">
           <button id="sameW" title="Alle ausgewählten Elemente erhalten die Breite des zuletzt angeklickten">Gleiche Breite</button>
           <button id="fullW" title="Breite des Satzspiegels (von Rand zu Rand)">Satzspiegelbreite</button>
@@ -277,7 +301,11 @@
         <div class="row three">
           <label><span>Grösse (pt)</span><input type="number" id="pSize" min="1" max="999" step="0.5"></label>
           <label><span>Zeilenabstand</span><input type="number" id="pLine" min="0.5" max="5" step="0.05"></label>
-          <label><span>Laufweite</span><input type="number" id="pTrack" min="-200" max="1000" step="5" title="In Tausendstel der Schriftgrösse (wie in InDesign)"></label>
+          <label><span>Laufweite / Sperren</span><input type="number" id="pTrack" min="-200" max="1000" step="5" title="In Tausendstel der Schriftgrösse (wie in InDesign). Positive Werte sperren die Schrift."></label>
+        </div>
+        <div class="btns compact" id="trackPresets" style="margin:-2px 0 8px">
+          <span class="lbl" style="width:100%;margin:0">Sperren (Schnellwahl)</span>
+          <button data-t="0">normal</button><button data-t="50">leicht</button><button data-t="100">mittel</button><button data-t="200">stark</button><button data-t="400">sehr stark</button>
         </div>
         <label class="row one"><span>Textausrichtung</span>
           <div class="seg" id="pAlign">
@@ -805,12 +833,13 @@ function defaultState() {
     version: 2,
     page: { format: 'A4', orient: 'portrait', w: 210, h: 297, margin: 20, bg: '#ffffff', bgExport: false },
     swatches,
+    layers: [{ id: 'L1', name: 'Ebene 1', visible: true, locked: false }],
     fields: [
       { id: uid(), type: 'text', text: 'Überschrift', font: { source: 'fontsource', id: 'playfair-display', family: 'Playfair Display', weight: 700, style: 'normal' },
-        size: 36, lineHeight: 1.15, tracking: 0, align: 'left', color: '@s0', x: 20, y: 25, w: 170 },
+        size: 36, lineHeight: 1.15, tracking: 0, align: 'left', color: '@s0', x: 20, y: 25, w: 170, layer: 'L1' },
       { id: uid(), type: 'text', text: 'Dies ist ein Textfeld. Schrift, Schnitt und Grösse lassen sich für jedes Feld einzeln festlegen.\n\nDoppelte Zeilenumbrüche erzeugen Leerzeilen.',
         font: { source: 'fontsource', id: 'roboto', family: 'Roboto', weight: 400, style: 'normal' },
-        size: 12, lineHeight: 1.4, tracking: 0, align: 'left', color: '@s0', x: 20, y: 50, w: 120 },
+        size: 12, lineHeight: 1.4, tracking: 0, align: 'left', color: '@s0', x: 20, y: 50, w: 120, layer: 'L1' },
     ],
     uploads: {},   // eigene Schriften: id -> { family, weight, style, base64 }
     images: {},    // Bilddaten: id -> dataURL
@@ -822,11 +851,17 @@ function normalizeState(obj) {
     version: 2,
     page: Object.assign(d.page, obj.page || {}),
     swatches: Array.isArray(obj.swatches) ? obj.swatches : d.swatches,
+    layers: Array.isArray(obj.layers) && obj.layers.length ? obj.layers : d.layers,
     fields: Array.isArray(obj.fields) ? obj.fields : [],
     uploads: obj.uploads || {},
     images: obj.images || {},
   };
-  for (const el of s.fields) if (!el.type) el.type = 'text';
+  const ids = new Set(s.layers.map(l => l.id));
+  for (const el of s.fields) {
+    if (!el.type) el.type = 'text';
+    if (!ids.has(el.layer)) el.layer = s.layers[0].id;
+  }
+  sortByLayers(s);
   return s;
 }
 
@@ -834,8 +869,23 @@ let state = defaultState();
 let selection = [];          // ausgewählte IDs
 let primaryId = null;        // zuletzt angeklicktes Element (bestimmt die Eigenschaftsanzeige)
 let activeSwatch = null;
+let activeLayer = null;
 
 const byId = (id) => state.fields.find(e => e.id === id) || null;
+/* ---- Ebenen ---- */
+const layerById = (id) => state.layers.find(l => l.id === id) || state.layers[0];
+const isHidden = (el) => !layerById(el.layer).visible;
+const isLocked = (el) => !!el.locked || layerById(el.layer).locked;
+const selectable = (el) => el && !isHidden(el) && !isLocked(el);
+const visibleEls = () => state.fields.filter(el => !isHidden(el));
+function sortByLayers(s = state) {
+  const idx = {}; s.layers.forEach((l, i) => idx[l.id] = i);
+  s.fields = s.fields.map((el, i) => [el, i]).sort((a, b) => (idx[a[0].layer] - idx[b[0].layer]) || (a[1] - b[1])).map(x => x[0]);
+}
+function curLayer() {
+  if (!state.layers.some(l => l.id === activeLayer)) activeLayer = state.layers[state.layers.length - 1].id;
+  return layerById(activeLayer);
+}
 const primary = () => byId(primaryId);
 const selEls = () => selection.map(byId).filter(Boolean);
 const selOf = (type) => selEls().filter(e => e.type === type);
@@ -1285,8 +1335,10 @@ function render() {
   let html = '';
   if (guides && p.margin > 0) html += '<rect class="margin-guide" x="' + p.margin + '" y="' + p.margin + '" width="' + (p.w - 2 * p.margin) + '" height="' + (p.h - 2 * p.margin) + '"/>';
   for (const el of state.fields) {
+    if (isHidden(el)) continue;
+    const locked = isLocked(el);
     let h;
-    html += '<g data-id="' + el.id + '">';
+    html += '<g data-id="' + el.id + '"' + (locked ? ' data-locked="1"' : '') + '>';
     if (el.type === 'text') {
       const lay = layoutField(el); h = lay.height;
       if (lay.status === 'ready') {
@@ -1306,7 +1358,7 @@ function render() {
     }
     const isSel = selection.includes(el.id);
     if (guides && !isSel) html += '<rect class="el-frame" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
-    html += '<rect class="el-hit" data-act="move" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
+    if (!locked) html += '<rect class="el-hit" data-act="move" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
     if (isSel) {
       html += '<rect class="el-sel" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
       if (selection.length === 1) {
@@ -1335,7 +1387,8 @@ function toMm(evt) {
   return pt.matrixTransform(paper.getScreenCTM().inverse());
 }
 paper.addEventListener('pointerdown', (evt) => {
-  const g = evt.target.closest('g[data-id]');
+  let g = evt.target.closest('g[data-id]');
+  if (g && g.dataset.locked) g = null;
   const p = toMm(evt);
   const additive = evt.shiftKey || evt.ctrlKey || evt.metaKey;
   if (!g) {
@@ -1362,7 +1415,7 @@ paper.addEventListener('pointermove', (evt) => {
     marquee.b = toMm(evt);
     const x1 = Math.min(marquee.a.x, marquee.b.x), x2 = Math.max(marquee.a.x, marquee.b.x);
     const y1 = Math.min(marquee.a.y, marquee.b.y), y2 = Math.max(marquee.a.y, marquee.b.y);
-    const hit = state.fields.filter(el => { const b = bbox(el); return b.x < x2 && b.x + b.w > x1 && b.y < y2 && b.y + b.h > y1; }).map(el => el.id);
+    const hit = state.fields.filter(selectable).filter(el => { const b = bbox(el); return b.x < x2 && b.x + b.w > x1 && b.y < y2 && b.y + b.h > y1; }).map(el => el.id);
     selection = Array.from(new Set(marquee.base.concat(hit)));
     primaryId = selection[selection.length - 1] || null;
     render();
@@ -1394,7 +1447,7 @@ document.addEventListener('keydown', (evt) => {
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if (evt.target.closest && evt.target.closest('#fontList')) return;
   if ((evt.ctrlKey || evt.metaKey) && evt.key.toLowerCase() === 'd') { evt.preventDefault(); duplicateSel(); return; }
-  if ((evt.ctrlKey || evt.metaKey) && evt.key.toLowerCase() === 'a') { evt.preventDefault(); setSelection(state.fields.map(e => e.id)); return; }
+  if ((evt.ctrlKey || evt.metaKey) && evt.key.toLowerCase() === 'a') { evt.preventDefault(); setSelection(state.fields.filter(selectable).map(e => e.id)); return; }
   const els = selEls(); if (!els.length) return;
   const step = evt.shiftKey ? 10 : 1;
   const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
@@ -1410,8 +1463,9 @@ document.addEventListener('keydown', (evt) => {
    Auswahl, Elementliste
    ========================================================================= */
 function setSelection(ids, prim) {
-  selection = ids.filter(id => byId(id));
+  selection = ids.filter(id => selectable(byId(id)));
   primaryId = prim && selection.includes(prim) ? prim : (selection[selection.length - 1] || null);
+  if (primaryId) activeLayer = byId(primaryId).layer;
   renderElList(); renderProps(); renderFontList(); render();
 }
 function elLabel(el) {
@@ -1419,22 +1473,102 @@ function elLabel(el) {
   if (el.type === 'image') return ['Bild', el.name || 'Bild', $('iMode').querySelector('option[value="' + el.filter.mode + '"]').textContent];
   return ['Fläche', 'Farbfläche', round(el.w, 1) + ' × ' + round(el.h, 1) + ' mm'];
 }
+const ICON = {
+  eye: '<svg viewBox="0 0 16 16"><path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/></svg>',
+  eyeOff: '<svg viewBox="0 0 16 16"><path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 14L14 2" stroke="currentColor" stroke-width="1.3"/></svg>',
+  lock: '<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+  unlock: '<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 7V5a3 3 0 0 1 5.8-1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+};
 function renderElList() {
   const ul = $('elList');
-  if (!state.fields.length) { ul.innerHTML = '<li class="empty">Noch keine Elemente</li>'; return; }
-  ul.innerHTML = state.fields.slice().reverse().map(el => {
-    const [tag, label, info] = elLabel(el);
-    return '<li data-id="' + el.id + '" class="' + (selection.includes(el.id) ? 'on' : '') + '"><span class="tag">' + tag + '</span>' + esc(label) + '<small>' + esc(info) + '</small></li>';
-  }).join('');
+  const cur = curLayer();
+  let h = '';
+  for (const L of state.layers.slice().reverse()) {
+    const els = state.fields.filter(e => e.layer === L.id).reverse();
+    h += '<li class="layer' + (L.id === cur.id ? ' active' : '') + '" data-layer="' + L.id + '">' +
+      '<button class="ic' + (L.visible ? ' on' : ' off') + '" data-act="vis" title="' + (L.visible ? 'Ebene ausblenden' : 'Ebene einblenden') + '">' + (L.visible ? ICON.eye : ICON.eyeOff) + '</button>' +
+      '<button class="ic' + (L.locked ? ' on' : ' off') + '" data-act="lock" title="' + (L.locked ? 'Ebene entsperren' : 'Ebene sperren') + '">' + (L.locked ? ICON.lock : ICON.unlock) + '</button>' +
+      '<span class="lname" title="Doppelklick zum Umbenennen">' + esc(L.name) + '</span><small>' + els.length + '</small></li>';
+    for (const el of els) {
+      const [tag, label, info] = elLabel(el);
+      const cls = ['el'];
+      if (selection.includes(el.id)) cls.push('on');
+      if (isLocked(el)) cls.push('locked');
+      if (!L.visible) cls.push('dim');
+      h += '<li data-id="' + el.id + '" class="' + cls.join(' ') + '">' +
+        '<button class="ic' + (el.locked ? ' on' : ' off') + '" data-act="ellock" title="' + (el.locked ? 'Element entsperren' : 'Element sperren') + '">' + (el.locked ? ICON.lock : ICON.unlock) + '</button>' +
+        '<span class="lbl-txt"><span class="tag">' + tag + '</span>' + esc(label) + '<small>' + esc(info) + '</small></span></li>';
+    }
+  }
+  ul.innerHTML = h;
+  $('layDel').disabled = state.layers.length < 2;
+}
+function dropFromSelection(pred) {
+  const keep = selection.filter(id => !pred(byId(id)));
+  if (keep.length !== selection.length) setSelection(keep);
 }
 $('elList').addEventListener('click', (evt) => {
-  const li = evt.target.closest('li[data-id]'); if (!li) return;
-  const id = li.dataset.id;
+  const btn = evt.target.closest('button.ic');
+  const layerLi = evt.target.closest('li[data-layer]');
+  const elLi = evt.target.closest('li[data-id]');
+  if (layerLi) {
+    const L = layerById(layerLi.dataset.layer);
+    activeLayer = L.id;
+    if (btn && btn.dataset.act === 'vis') { L.visible = !L.visible; dropFromSelection(el => el.layer === L.id); }
+    if (btn && btn.dataset.act === 'lock') { L.locked = !L.locked; dropFromSelection(el => el.layer === L.id); }
+    renderElList(); changed();
+    return;
+  }
+  if (!elLi) return;
+  const el = byId(elLi.dataset.id);
+  if (btn && btn.dataset.act === 'ellock') {
+    el.locked = !el.locked;
+    if (el.locked) dropFromSelection(x => x === el);
+    renderElList(); changed(); return;
+  }
+  if (!selectable(el)) {
+    activeLayer = el.layer; renderElList();
+    toast(isHidden(el) ? 'Dieses Element liegt auf einer ausgeblendeten Ebene.' : 'Dieses Element ist gesperrt. Zum Bearbeiten bitte zuerst entsperren (Schloss-Symbol).');
+    return;
+  }
+  const id = el.id;
   if (evt.shiftKey || evt.ctrlKey || evt.metaKey) {
     if (selection.includes(id)) setSelection(selection.filter(x => x !== id));
     else setSelection(selection.concat(id), id);
   } else setSelection([id], id);
 });
+$('elList').addEventListener('dblclick', (evt) => {
+  const li = evt.target.closest('li[data-layer]'); if (!li || evt.target.closest('button')) return;
+  const L = layerById(li.dataset.layer);
+  const name = prompt('Name der Ebene:', L.name);
+  if (name && name.trim()) { L.name = name.trim(); renderElList(); renderProps(); changed(false); }
+});
+$('layAdd').addEventListener('click', () => {
+  const n = state.layers.length + 1;
+  const L = { id: 'L' + Math.random().toString(36).slice(2, 8), name: 'Ebene ' + n, visible: true, locked: false };
+  const i = state.layers.indexOf(curLayer());
+  state.layers.splice(i + 1, 0, L); activeLayer = L.id;
+  renderElList(); renderProps(); changed(false);
+});
+$('layDel').addEventListener('click', () => {
+  if (state.layers.length < 2) return;
+  const L = curLayer();
+  const els = state.fields.filter(e => e.layer === L.id);
+  if (els.length && !confirm('Möchten Sie die Ebene „' + L.name + '“ mit ' + els.length + ' Element(en) löschen?')) return;
+  state.fields = state.fields.filter(e => e.layer !== L.id);
+  state.layers = state.layers.filter(x => x !== L);
+  cleanupImages();
+  activeLayer = null;
+  setSelection(selection); changed();
+});
+function moveLayerOrder(dir) {
+  const L = curLayer(), i = state.layers.indexOf(L), j = i + dir;
+  if (j < 0 || j >= state.layers.length) return;
+  [state.layers[i], state.layers[j]] = [state.layers[j], state.layers[i]];
+  sortByLayers(); renderElList(); renderProps(); changed();
+}
+$('layUp').addEventListener('click', () => moveLayerOrder(1));
+$('layDown').addEventListener('click', () => moveLayerOrder(-1));
 
 /* =========================================================================
    Farbsteuerung (Farbwähler + Farbfelder)
@@ -1505,6 +1639,9 @@ function renderProps() {
   $('propsImage').classList.toggle('hidden', p.type !== 'image');
   $('propsRect').classList.toggle('hidden', p.type !== 'rect');
   syncGeometryInputs();
+  const layersInSel = new Set(els.map(e => e.layer));
+  $('pLayer').innerHTML = (layersInSel.size > 1 ? '<option value="">(verschiedene)</option>' : '') +
+    state.layers.slice().reverse().map(L => '<option value="' + L.id + '"' + (layersInSel.size === 1 && layersInSel.has(L.id) ? ' selected' : '') + '>' + esc(L.name) + (L.locked ? ' (gesperrt)' : '') + (L.visible ? '' : ' (ausgeblendet)') + '</option>').join('');
   const t = p.type === 'text' ? p : selOf('text')[0];
   if (t) {
     if (document.activeElement !== $('pText')) $('pText').value = t.text;
@@ -1608,6 +1745,16 @@ $('pX').addEventListener('input', () => { const p = primary(), v = parseFloat($(
 $('pY').addEventListener('input', () => { const p = primary(), v = parseFloat($('pY').value); if (p && isFinite(v)) { p.y = v; changed(); } });
 $('pW').addEventListener('input', () => { const v = parseFloat($('pW').value); if (!isFinite(v) || v < 2) return; selEls().forEach(el => el.w = v); changed(); });
 $('pH').addEventListener('input', () => { const v = parseFloat($('pH').value); if (!isFinite(v) || v < 1) return; selOf('rect').forEach(el => el.h = v); changed(); });
+$('pLayer').addEventListener('change', () => {
+  const id = $('pLayer').value; if (!id) return;
+  const els = selEls(); els.forEach(el => el.layer = id);
+  sortByLayers(); activeLayer = id;
+  setSelection(els.map(e => e.id), primaryId); changed();
+});
+$('trackPresets').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  selOf('text').forEach(f => f.tracking = +b.dataset.t); changed(); renderProps();
+});
 $('alignBar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) alignSel(b.dataset.al); });
 $('distH').addEventListener('click', () => distribute('h'));
 $('distV').addEventListener('click', () => distribute('v'));
@@ -1634,11 +1781,23 @@ $('rOpacity').addEventListener('input', () => { const v = parseFloat($('rOpacity
 
 /* Elemente anlegen / verwalten */
 function nextY(h) {
-  const bottom = state.fields.reduce((m, x) => Math.max(m, x.y + elHeight(x)), 0);
+  const bottom = visibleEls().reduce((m, x) => Math.max(m, x.y + elHeight(x)), 0);
   const m = state.page.margin || 20;
   return bottom + 8 + h < state.page.h - m ? round(bottom + 8, 1) : m;
 }
-function addElement(el) { state.fields.push(el); setSelection([el.id], el.id); changed(); }
+function addElement(el) {
+  const L = curLayer();
+  if (!L.visible || L.locked) {
+    toast('Die aktive Ebene „' + L.name + '“ ist ' + (L.locked ? 'gesperrt' : 'ausgeblendet') + '. Bitte wählen Sie eine andere Ebene oder geben Sie sie frei.');
+    return false;
+  }
+  el.layer = L.id;
+  // hinter dem letzten Element dieser Ebene einfügen
+  let i = -1; state.fields.forEach((e, k) => { if (e.layer === L.id) i = k; });
+  if (i < 0) { state.fields.push(el); sortByLayers(); } else state.fields.splice(i + 1, 0, el);
+  setSelection([el.id], el.id); changed();
+  return true;
+}
 $('btnAddText').addEventListener('click', () => {
   const last = selOf('text')[0] || state.fields.slice().reverse().find(e => e.type === 'text');
   const m = state.page.margin || 20;
@@ -1647,8 +1806,7 @@ $('btnAddText').addEventListener('click', () => {
     font: last ? Object.assign({}, last.font) : { source: 'fontsource', id: 'roboto', family: 'Roboto', weight: 400, style: 'normal' },
     size: last ? last.size : 14, lineHeight: last ? last.lineHeight : 1.3, tracking: 0, align: 'left',
     color: last ? last.color : '@s0', x: m, y: nextY(10), w: round(Math.min(120, state.page.w - 2 * m), 1),
-  });
-  $('pText').focus(); $('pText').select();
+  }) && ($('pText').focus(), $('pText').select());
 });
 $('btnAddRect').addEventListener('click', () => {
   const m = state.page.margin || 20;
@@ -1664,7 +1822,7 @@ $('fileImage').addEventListener('change', async () => {
       const m = state.page.margin || 20;
       const maxW = state.page.w - 2 * m;
       const wmm = round(Math.min(maxW, w / 150 * 25.4), 1);
-      addElement({ id: uid(), type: 'image', name: file.name.replace(/\.[^.]+$/, ''), img: imgId, natW: w, natH: h, x: m, y: nextY(wmm * h / w), w: wmm, filter: defaultFilter() });
+      if (!addElement({ id: uid(), type: 'image', name: file.name.replace(/\.[^.]+$/, ''), img: imgId, natW: w, natH: h, x: m, y: nextY(wmm * h / w), w: wmm, filter: defaultFilter() })) { delete state.images[imgId]; break; }
     } catch (e) { toast('„' + file.name + '“ konnte nicht gelesen werden.'); }
   }
   $('fileImage').value = '';
@@ -1721,7 +1879,7 @@ function moveLayer(dir) {
   const order = dir > 0 ? els.slice().sort((a, b) => state.fields.indexOf(b) - state.fields.indexOf(a)) : els.slice().sort((a, b) => state.fields.indexOf(a) - state.fields.indexOf(b));
   for (const el of order) {
     const i = state.fields.indexOf(el), j = i + dir;
-    if (j < 0 || j >= state.fields.length || els.includes(state.fields[j])) continue;
+    if (j < 0 || j >= state.fields.length || els.includes(state.fields[j]) || state.fields[j].layer !== el.layer) continue;
     [state.fields[i], state.fields[j]] = [state.fields[j], state.fields[i]];
   }
   renderElList(); changed();
@@ -1793,7 +1951,7 @@ function loadState(obj) {
   for (const k of Object.keys(imgEls)) delete imgEls[k];
   addUploadsToCatalog();
   renderPage(); renderSwatches();
-  setSelection(state.fields[0] ? [state.fields[0].id] : []);
+  setSelection(state.fields.filter(selectable).slice(0, 1).map(e => e.id));
 }
 $('btnSave').addEventListener('click', () => {
   download(new Blob([JSON.stringify(state)], { type: 'application/json' }), exportName() + '.json');
@@ -1807,7 +1965,7 @@ $('fileProject').addEventListener('change', async () => {
 });
 $('btnNew').addEventListener('click', () => {
   if (!confirm('Möchten Sie ein neues Projekt beginnen? Nicht gespeicherte Änderungen gehen verloren.')) return;
-  loadState({ page: state.page, swatches: state.swatches, fields: [], uploads: state.uploads }); changed();
+  loadState({ page: state.page, swatches: state.swatches, layers: state.layers.map(l => Object.assign({}, l, { visible: true, locked: false })), fields: [], uploads: state.uploads }); changed();
 });
 
 /* Eigene Schriften */
@@ -1844,11 +2002,11 @@ $('fileFont').addEventListener('change', async () => {
    Export
    ========================================================================= */
 async function allFontsReady() {
-  const texts = state.fields.filter(e => e.type === 'text');
+  const texts = visibleEls().filter(e => e.type === 'text');
   await Promise.all(texts.map(f => ensureFont(f.font).promise));
   const bad = texts.filter(f => fontCache[fontKey(f.font)].status !== 'ready');
   if (bad.length) throw new Error('Für ' + bad.length + ' Textfeld(er) konnte die Schrift nicht geladen werden.');
-  const imgs = state.fields.filter(e => e.type === 'image');
+  const imgs = visibleEls().filter(e => e.type === 'image');
   await Promise.all(imgs.map(el => { const im = imageEl(el.img); return im && !im.complete ? new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); }) : null; }));
 }
 function exportName() {
@@ -1863,7 +2021,7 @@ async function exportSVG() {
   let defs = '', body = '';
   if (p.bgExport) body += '<rect width="' + p.w + '" height="' + p.h + '" fill="' + p.bg + '"/>\n';
   const embedded = {};
-  for (const el of state.fields) {
+  for (const el of visibleEls()) {
     if (el.type === 'rect') { body += rectSvg(el, el.h) + '\n'; continue; }
     if (el.type === 'image') { const res = processImage(el); if (res) body += '<g>' + imageSvg(el, elHeight(el), res, true) + '</g>\n'; continue; }
     const lay = layoutField(el);
@@ -1937,7 +2095,7 @@ async function exportPDF() {
   const asText = $('chkPdfText').checked;
   const registered = {};
   let fallback = 0;
-  for (const el of state.fields) {
+  for (const el of visibleEls()) {
     if (el.type === 'rect') {
       const fill = resolveColor(el.fill), stroke = resolveColor(el.stroke), sw = (el.strokeWidth || 0) * PT;
       const style = (fill ? 'F' : '') + (stroke && sw ? 'D' : '');
@@ -2010,7 +2168,7 @@ $('btnPdf').addEventListener('click', guard(exportPDF, 'btnPdf'));
   if (!saved) { try { saved = localStorage.getItem(LEGACY_KEY); } catch (e) { /* ignorieren */ } }
   try { if (saved) state = normalizeState(JSON.parse(saved)); } catch (e) { /* ignorieren */ }
   renderPage(); renderSwatches();
-  setSelection(state.fields[0] ? [state.fields[0].id] : []);
+  setSelection(state.fields.filter(selectable).slice(0, 1).map(e => e.id));
   loadCatalog();
 })();
 </script>
