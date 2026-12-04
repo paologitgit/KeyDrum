@@ -308,7 +308,7 @@
 // ---------- Konfiguration ----------
 const API_URL = 'api.php';          // Pfad zur PHP-API
 const API_VERSION_NEEDED = 10;      // muss zu API_VERSION in api.php passen
-const APP_VERSION = '29.11.2026';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
+const APP_VERSION = '04.12.2026';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
 const DEFAULT_EXERCISES = ['Deadlift', 'Latzug', 'Sitting Row', 'Pull-up', 'Bankdrücken',
   'Bizeps', 'Schulter seitlich', 'Rücken', 'Butterfly reverse', 'Fahrradfahren:cardio', 'Joggen:cardio'];
 
@@ -1053,9 +1053,11 @@ async function showHome() {
       <p class="muted ov-legend">■ gemacht${enough ? ' · <span class="overdue-tag">Rot</span>: in keinem der letzten ${overdueN()} Trainings' : ''} · Anzahl unter „Einstellungen“</p>
     </div>` : '';
   const lastPlan = lsGet('tl_lastplan', '');
+  const todayW = workouts.find(w => w.date === today());   // neuestes Training von heute
   app.innerHTML = `
     ${serverOutdated ? '<div class="banner warn"><strong>api.php ist veraltet.</strong> Bitte die neue api.php auf den Server laden – sonst fehlen neue Funktionen (z. B. Fahrradfahren und Joggen) und Einträge werden nicht gespeichert.</div>' : ''}
     ${store.mode === 'local' ? '<div class="banner">Lokaler Modus: Daten werden nur in diesem Browser gespeichert. Mit api.php und MySQL werden sie zentral abgelegt.</div>' : ''}
+    ${todayW ? `<button class="link-btn" id="resumeToday">${todayW.end_time ? 'Training von heute fortsetzen' : 'Laufendes Training öffnen'} <span>›</span></button>` : ''}
     <div class="card pad">
       <label for="date">Neues Training</label>
       <div class="row">
@@ -1098,6 +1100,12 @@ async function showHome() {
   };
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   app.querySelectorAll('.list-item').forEach(el => el.onclick = () => go(`#w${el.dataset.id}`));
+  if ($('#resumeToday')) $('#resumeToday').onclick = async () => {
+    try {
+      if (todayW.end_time) { await store.updateWorkout(todayW.id, { end_time: null }); toast('Training läuft weiter'); }
+      go(`#w${todayW.id}`);
+    } catch (e) { showError(e); }
+  };
 }
 
 // ---------- Ansicht: Training ----------
@@ -1248,7 +1256,8 @@ async function showWorkout(id) {
       <div class="field"><label for="wNote">Notiz</label><textarea id="wNote" maxlength="255" placeholder="z. B. Schulter etwas müde">${esc(w.note)}</textarea></div>
     </div>
     ${w.end_time
-      ? `<div class="finished">Training beendet um ${w.end_time}${dur ? `<strong>Dauer ${fmtMin(dur.minutes)}</strong>` : ''}</div>`
+      ? `<div class="finished">Training beendet um ${w.end_time}${dur ? `<strong>Dauer ${fmtMin(dur.minutes)}</strong>` : ''}
+          <button id="resumeBtn" style="margin-top:12px">Training fortsetzen</button></div>`
       : `<button class="primary finish" id="finishBtn">Training beendet</button>`}
     <button class="danger" id="delWorkout" style="width:100%;margin-top:16px">Training löschen</button>`;
 
@@ -1281,6 +1290,11 @@ async function showWorkout(id) {
   if ($('#wPlan')) $('#wPlan').onchange = async e => { await update({ plan_id: e.target.value ? Number(e.target.value) : null }); state.showAll = false; showWorkout(id); };
   if ($('#toggleAll')) $('#toggleAll').onclick = () => { state.showAll = !state.showAll; showWorkout(id); };
 
+  // Versehentlich beendet: Endzeit entfernen, das Training läuft weiter
+  const resumeBtn = $('#resumeBtn');
+  if (resumeBtn) resumeBtn.onclick = async () => {
+    try { await store.updateWorkout(id, { end_time: null }); toast('Training läuft weiter'); showWorkout(id); } catch (e) { showError(e); }
+  };
   const finishBtn = $('#finishBtn');
   if (finishBtn) finishBtn.onclick = async () => {
     const end = nowHM();

@@ -5,7 +5,7 @@ Ein Trainingstagebuch für das Smartphone: Pro Training werden Übungen, Sätze 
 ## Funktionen
 
 - **Neues Training:** Datum wählen (vorausgefüllt mit heute) und „Starten“ tippen. Bei heutigen Trainings wird die Startzeit automatisch gesetzt.
-- **Trainingsdauer:** Unten im Training „Training beendet“ tippen. Start und Ende lassen sich oben im Training korrigieren; die Dauer erscheint auch in der Trainingsliste.
+- **Trainingsdauer:** Unten im Training „Training beendet“ tippen. Start und Ende lassen sich oben im Training korrigieren; die Dauer erscheint auch in der Trainingsliste. Versehentlich beendet? „Training fortsetzen“ im Training oder auf der Startseite entfernt die Endzeit wieder.
 - **Länger nicht gemacht:** Übungen, die in keinem der letzten 5 Trainings (Anzahl unter „Einstellungen“ wählbar: 5, 8, 10 oder 12) vorkamen, erhalten einen roten Balken mit dem Datum der letzten Ausführung. Oben im Training stehen sie zusätzlich als Liste (antippen springt zur Übung). Die Startseite zeigt ebenso viele Trainings als Raster.
 - **Übungen:** Die Liste ist zu Beginn mit diesen Übungen gefüllt: Deadlift, Latzug, Sitting Row, Pull-up, Bankdrücken, Bizeps, Schulter seitlich, Rücken, Butterfly reverse.
 - **Sätze erfassen:** Gewicht (Komma oder Punkt), Wiederholungen optional, dann „+ Satz“. Das Gewicht vom letzten Satz ist bereits eingetragen.
