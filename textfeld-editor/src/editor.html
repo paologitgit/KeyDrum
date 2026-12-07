@@ -16,6 +16,8 @@
   header h1 { font-size: 15px; margin: 0 12px 0 0; font-weight: 600; }
   header .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
   header .grow { flex: 1; }
+  .file-info { font-size: 12px; color: var(--muted); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-info.dirty::before { content: "● "; color: #d97706; }
   button, select, input, textarea { font: inherit; color: inherit; }
   button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
   button:hover { background: #f5f6f8; }
@@ -80,7 +82,8 @@
   .el-sel { fill: none; stroke: var(--accent); vector-effect: non-scaling-stroke; pointer-events: none; }
   .margin-guide { fill: none; stroke: #d36bd3; stroke-opacity: .6; vector-effect: non-scaling-stroke; pointer-events: none; }
   .marquee { fill: rgba(37,99,235,.08); stroke: var(--accent); stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; pointer-events: none; }
-  .handle { fill: #fff; stroke: var(--accent); vector-effect: non-scaling-stroke; }
+  .handle { fill: #fff; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .handle:hover { fill: var(--accent); }
   .handle.ew { cursor: ew-resize; } .handle.ns { cursor: ns-resize; }
   .placeholder { fill: #f1f3f5; }
   .placeholder-text { font: 3px system-ui, sans-serif; fill: #8a94a3; }
@@ -89,6 +92,22 @@
   .toast { position: fixed; bottom: 16px; right: 16px; background: #1f2328; color: #fff; padding: 8px 12px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 420px; z-index: 10; }
   .toast.show { opacity: .95; }
   .check { display: flex; align-items: center; gap: 6px; }
+  /* Druckvorschau */
+  #printPreview { position: fixed; inset: 0; background: #3a3f47; z-index: 20; display: grid; grid-template-rows: auto 1fr; }
+  .pp-bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #fff; border-bottom: 1px solid var(--line); }
+  .pp-bar .grow { flex: 1; }
+  .pp-info { color: var(--muted); font-size: 12px; }
+  .pp-stage { overflow: auto; display: grid; place-items: center; padding: 32px; }
+  #ppPage { background: #fff; box-shadow: 0 4px 30px rgba(0,0,0,.45); line-height: 0; }
+  #ppPage svg { display: block; width: 100%; height: 100%; }
+  #ppPage.trim { outline: 1px dashed #d36bd3; outline-offset: -1px; }
+  #printArea { display: none; }
+  @media print {
+    body > *:not(#printArea) { display: none !important; }
+    body { display: block; background: #fff; }
+    #printArea { display: block !important; }
+    #printArea svg { display: block; }
+  }
   .check input { width: auto; }
   /* Schriftliste */
   #fontList { height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; outline: none; }
@@ -120,7 +139,9 @@
   <h1>Textfeld-Editor</h1>
   <button id="btnNew" title="Neues, leeres Projekt">Neu</button>
   <button id="btnOpen" title="Gespeichertes Projekt (.json) öffnen">Öffnen …</button>
-  <button id="btnSave" title="Projekt als .json-Datei speichern">Speichern</button>
+  <button id="btnSave" title="Projekt speichern (Strg/Cmd + S)">Speichern</button>
+  <button id="btnSaveAs" title="Projekt unter neuem Namen oder an anderem Ort speichern (Strg/Cmd + Umschalt + S)">Speichern unter …</button>
+  <span id="fileInfo" class="file-info"></span>
   <input id="fileProject" type="file" accept=".json,application/json" class="hidden">
   <span class="sep"></span>
   <label class="check" title="Rahmen der Elemente und Satzspiegel anzeigen"><input type="checkbox" id="chkFrames" checked> Hilfslinien</label>
@@ -134,6 +155,7 @@
   </select>
   <span class="grow"></span>
   <label class="check" title="Text bleibt im SVG als Text erhalten; die Schriften werden eingebettet. Ohne diese Option wird der Text in Kurven umgewandelt."><input type="checkbox" id="chkSvgText"> SVG mit editierbarem Text</label>
+  <button id="btnPreview" title="Seite so anzeigen, wie sie gedruckt und exportiert wird">Druckvorschau</button>
   <button id="btnSvg" class="primary">SVG exportieren</button>
   <label class="check" title="Text bleibt im PDF markier- und durchsuchbar. Ohne diese Option wird der Text in Kurven umgewandelt (exakt wie in der Vorschau)."><input type="checkbox" id="chkPdfText" checked> PDF mit Text</label>
   <button id="btnPdf" class="primary">PDF exportieren</button>
@@ -267,7 +289,7 @@
           <button id="sameW" title="Alle ausgewählten Elemente erhalten die Breite des zuletzt angeklickten">Gleiche Breite</button>
           <button id="fullW" title="Breite des Satzspiegels (von Rand zu Rand)">Satzspiegelbreite</button>
         </div>
-        <p class="hint">Verschieben: Maus oder Pfeiltasten (1 mm, mit Umschalt 10 mm). Die Griffe am Rand ändern die Breite.</p>
+        <p class="hint">Verschieben: Maus oder Pfeiltasten (1 mm, mit Umschalt 10 mm). Grösse ändern: an den runden Punkten ziehen. Bei Text ändern die Eckpunkte auch die Schriftgrösse, die seitlichen Punkte nur die Breite. Bei Farbflächen bleibt mit gedrückter Umschalttaste das Seitenverhältnis erhalten.</p>
       </section>
 
       <!-- Text -->
@@ -363,6 +385,20 @@
   </aside>
 </main>
 <div class="toast" id="toast"></div>
+<div id="printPreview" class="hidden" role="dialog" aria-label="Druckvorschau">
+  <div class="pp-bar">
+    <strong>Druckvorschau</strong>
+    <span id="ppInfo" class="pp-info"></span>
+    <span class="grow"></span>
+    <label class="check"><input type="checkbox" id="ppTrim"> Seitenrand anzeigen</label>
+    <button id="ppPrint" class="primary">Drucken …</button>
+    <button id="ppPdf">Als PDF herunterladen</button>
+    <button id="ppClose">Schliessen</button>
+  </div>
+  <div class="pp-stage"><div id="ppPage"></div></div>
+</div>
+<div id="printArea"></div>
+<style id="pageStyle"></style>
 <input type="color" id="hiddenColor" class="hidden">
 
 <!--LIB:OPENTYPE-->
@@ -924,6 +960,24 @@ function imageSvg(el, h, res, forExport) {
   return s;
 }
 
+/* Griffpunkte: welche Punkte gibt es je Elementtyp? */
+const HANDLE_SETS = {
+  text:  ['nw', 'ne', 'se', 'sw', 'e', 'w'],                    // Ecken skalieren inkl. Schriftgrösse, Seiten ändern die Breite
+  image: ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'],          // immer proportional
+  rect:  ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'],          // frei (Ecken mit Umschalt proportional)
+};
+const CURSORS = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' };
+function handlesSvg(el, h, k) {
+  const r = 5 / k;              // 5 px Radius, unabhängig vom Zoom
+  let out = '';
+  for (const a of HANDLE_SETS[el.type]) {
+    const cx = el.x + (a.includes('w') ? 0 : a.includes('e') ? el.w : el.w / 2);
+    const cy = el.y + (a.includes('n') ? 0 : a.includes('s') ? h : h / 2);
+    out += '<circle class="handle" data-act="' + a + '" cx="' + cx + '" cy="' + cy + '" r="' + r + '" style="cursor:' + CURSORS[a] + '"/>';
+  }
+  return out;
+}
+
 function render() {
   const p = state.page;
   const k = pxPerMm();
@@ -962,15 +1016,7 @@ function render() {
     if (!locked) html += '<rect class="el-hit" data-act="move" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
     if (isSel) {
       html += '<rect class="el-sel" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
-      if (selection.length === 1) {
-        const hw = hs * 2 / 3, hl = hs * 2;
-        html += '<rect class="handle ew" data-act="r" x="' + (el.x + el.w - hw / 2) + '" y="' + (el.y + h / 2 - hl / 2) + '" width="' + hw + '" height="' + hl + '" rx="' + hw / 3 + '"/>';
-        html += '<rect class="handle ew" data-act="l" x="' + (el.x - hw / 2) + '" y="' + (el.y + h / 2 - hl / 2) + '" width="' + hw + '" height="' + hl + '" rx="' + hw / 3 + '"/>';
-        if (el.type === 'rect') {
-          html += '<rect class="handle ns" data-act="b" x="' + (el.x + el.w / 2 - hl / 2) + '" y="' + (el.y + h - hw / 2) + '" width="' + hl + '" height="' + hw + '" rx="' + hw / 3 + '"/>';
-          html += '<rect class="handle ns" data-act="t" x="' + (el.x + el.w / 2 - hl / 2) + '" y="' + (el.y - hw / 2) + '" width="' + hl + '" height="' + hw + '" rx="' + hw / 3 + '"/>';
-        }
-      }
+      if (selection.length === 1) html += handlesSvg(el, h, k);
     }
     html += '</g>';
   }
@@ -991,7 +1037,8 @@ paper.addEventListener('pointerdown', (evt) => {
   let g = evt.target.closest('g[data-id]');
   if (g && g.dataset.locked) g = null;
   const p = toMm(evt);
-  const additive = evt.shiftKey || evt.ctrlKey || evt.metaKey;
+  const onHandle = g && evt.target.classList.contains('handle');
+  const additive = !onHandle && (evt.shiftKey || evt.ctrlKey || evt.metaKey);
   if (!g) {
     marquee = { a: p, b: p, base: additive ? selection.slice() : [] };
     if (!additive) setSelection([]);
@@ -1007,7 +1054,7 @@ paper.addEventListener('pointerdown', (evt) => {
   if (!selection.includes(id)) setSelection([id], id);
   else if (primaryId !== id) { primaryId = id; renderProps(); renderElList(); renderFontList(); }
   const act = evt.target.dataset.act; if (!act) return;
-  drag = { act, start: p, orig: selEls().map(el => ({ el, x: el.x, y: el.y, w: el.w, h: el.h })) };
+  drag = { act, start: p, orig: selEls().map(el => ({ el, x: el.x, y: el.y, w: el.w, h: el.h, bh: elHeight(el), size: el.size })) };
   paper.setPointerCapture(evt.pointerId);
   evt.preventDefault();
 });
@@ -1028,16 +1075,40 @@ paper.addEventListener('pointermove', (evt) => {
   for (const o of drag.orig) {
     const el = o.el;
     if (drag.act === 'move') { el.x = round(o.x + dx, 1); el.y = round(o.y + dy, 1); }
-    else if (drag.act === 'r') el.w = Math.max(2, round(o.w + dx, 1));
-    else if (drag.act === 'l') { const w = Math.max(2, round(o.w - dx, 1)); el.x = round(o.x + o.w - w, 1); el.w = w; }
-    else if (drag.act === 'b') el.h = Math.max(1, round(o.h + dy, 1));
-    else if (drag.act === 't') { const h = Math.max(1, round(o.h - dy, 1)); el.y = round(o.y + o.h - h, 1); el.h = h; }
+    else resizeEl(o, drag.act, dx, dy, evt.shiftKey);
   }
   render(); syncGeometryInputs();
 });
+function resizeEl(o, act, dx, dy, shift) {
+  const el = o.el;
+  let L = o.x, T = o.y, R = o.x + o.w, B = o.y + o.bh;
+  if (act.includes('e')) R += dx;
+  if (act.includes('w')) L += dx;
+  if (act.includes('s')) B += dy;
+  if (act.includes('n')) T += dy;
+  const corner = act.length === 2;
+  const proportional = el.type === 'image' || (el.type === 'text' && corner) || (el.type === 'rect' && corner && shift);
+  if (!proportional) {
+    // frei: nur die gezogenen Kanten ändern sich
+    const w = Math.max(2, R - L), h = Math.max(1, B - T);
+    if (act.includes('e') || act.includes('w')) { el.w = round(w, 1); el.x = round(act.includes('w') ? o.x + o.w - w : o.x, 1); }
+    if (el.type === 'rect' && (act.includes('n') || act.includes('s'))) { el.h = round(h, 1); el.y = round(act.includes('n') ? o.y + o.bh - h : o.y, 1); }
+    return;
+  }
+  // proportional skalieren, die gegenüberliegende Ecke/Kante bleibt fest
+  const sx = (R - L) / o.w, sy = (B - T) / o.bh;
+  let sc = act === 'n' || act === 's' ? sy : act === 'e' || act === 'w' ? sx : (Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy);
+  sc = Math.max(sc, 2 / o.w);
+  const w = o.w * sc, h = o.bh * sc;
+  el.w = round(w, 1);
+  el.x = round(act.includes('w') ? o.x + o.w - w : o.x, 1);
+  el.y = round(act.includes('n') ? o.y + o.bh - h : o.y, 1);
+  if (el.type === 'rect') el.h = round(h, 1);
+  if (el.type === 'text') el.size = Math.max(1, Math.round(o.size * sc * 2) / 2);
+}
 const endDrag = () => {
   if (marquee) { marquee = null; setSelection(selection, primaryId); return; }
-  if (drag) { drag = null; changed(false); }
+  if (drag) { const resized = drag.act !== 'move'; drag = null; changed(false); if (resized) renderElList(); }
 };
 paper.addEventListener('pointerup', endDrag);
 paper.addEventListener('pointercancel', endDrag);
@@ -1283,6 +1354,7 @@ function renderImageProps(el) {
 }
 function syncGeometryInputs() {
   const p = primary(); if (!p) return;
+  if (p.type === 'text' && document.activeElement !== $('pSize')) $('pSize').value = p.size;
   const vals = { pX: p.x, pY: p.y, pW: p.w, pH: round(elHeight(p), 2) };
   for (const [id, v] of Object.entries(vals)) if (document.activeElement !== $(id)) $(id).value = round(v, 2);
   $('pH').disabled = p.type !== 'rect';
@@ -1540,6 +1612,7 @@ async function idbGet(k) {
 let saveTimer = null;
 function changed(rerender = true) {
   if (rerender) render();
+  if (!dirty) { dirty = true; updateFileInfo(); }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const json = JSON.stringify(state);
@@ -1554,19 +1627,81 @@ function loadState(obj) {
   renderPage(); renderSwatches();
   setSelection(state.fields.filter(selectable).slice(0, 1).map(e => e.id));
 }
-$('btnSave').addEventListener('click', () => {
-  download(new Blob([JSON.stringify(state)], { type: 'application/json' }), exportName() + '.json');
+/* ---- Dateien speichern: mit Speicherort-Dialog, wo der Browser es erlaubt ---- */
+const canPick = typeof window.showSaveFilePicker === 'function';
+let projectHandle = null;      // Datei, in die "Speichern" schreibt
+let projectName = '';
+let dirty = false;
+function updateFileInfo() {
+  const el = $('fileInfo');
+  el.textContent = projectName ? projectName : 'Nicht gespeichert';
+  el.title = (projectName ? 'Projektdatei: ' + projectName : 'Das Projekt wurde noch nicht als Datei gespeichert') +
+    (dirty ? ' – ungespeicherte Änderungen (der Browser sichert zusätzlich automatisch)' : '');
+  el.classList.toggle('dirty', dirty);
+}
+/* Fragt nach dem Speicherort und schreibt die Datei. makeBlob wird erst nach der Auswahl aufgerufen.
+   Gibt den Datei-Handle zurück, null bei Download-Ersatz, false bei Abbruch. */
+async function saveFile({ name, mime, ext, desc, makeBlob, handle }) {
+  if (canPick) {
+    try {
+      if (!handle) handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: desc, accept: { [mime]: ['.' + ext] } }] });
+      const blob = await makeBlob();
+      const w = await handle.createWritable(); await w.write(blob); await w.close();
+      return handle;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false;
+      if (handle && e && e.name !== 'SecurityError' && e.name !== 'NotAllowedError') throw e;
+      // Dialog im aktuellen Umfeld nicht erlaubt (z. B. eingebettete Vorschau): normaler Download
+    }
+  }
+  download(await makeBlob(), name);
+  return null;
+}
+async function saveProject(asNew) {
+  const res = await saveFile({
+    name: (projectName || exportName() + '.json'), mime: 'application/json', ext: 'json', desc: 'Textfeld-Editor-Projekt',
+    makeBlob: async () => new Blob([JSON.stringify(state)], { type: 'application/json' }),
+    handle: asNew ? null : projectHandle,
+  });
+  if (res === false) return;
+  if (res) { projectHandle = res; projectName = res.name; }
+  else if (!projectName) projectName = exportName() + '.json';
+  dirty = false; updateFileInfo();
+  toast(res ? 'Gespeichert: ' + projectName : 'Projekt wurde in den Download-Ordner gespeichert.');
+}
+$('btnSave').addEventListener('click', guard(() => saveProject(false), 'btnSave'));
+$('btnSaveAs').addEventListener('click', guard(() => saveProject(true), 'btnSaveAs'));
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); e.shiftKey ? $('btnSaveAs').click() : $('btnSave').click(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('btnOpen').click(); }
+}, true);
+function openProjectText(text, name, handle) {
+  loadState(JSON.parse(text));
+  projectHandle = handle || null; projectName = name || '';
+  changed(false); dirty = false; updateFileInfo();
+  toast('Projekt geöffnet.');
+}
+$('btnOpen').addEventListener('click', async () => {
+  if (typeof window.showOpenFilePicker === 'function') {
+    try {
+      const [h] = await window.showOpenFilePicker({ types: [{ description: 'Textfeld-Editor-Projekt', accept: { 'application/json': ['.json'] } }] });
+      const f = await h.getFile();
+      try { openProjectText(await f.text(), f.name, h); } catch (e) { toast('Die Datei konnte nicht gelesen werden.'); }
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  $('fileProject').click();
 });
-$('btnOpen').addEventListener('click', () => $('fileProject').click());
 $('fileProject').addEventListener('change', async () => {
   const file = $('fileProject').files[0]; if (!file) return;
-  try { loadState(JSON.parse(await file.text())); changed(false); toast('Projekt geöffnet.'); }
+  try { openProjectText(await file.text(), file.name, null); }
   catch (e) { toast('Die Datei konnte nicht gelesen werden.'); }
   $('fileProject').value = '';
 });
 $('btnNew').addEventListener('click', () => {
   if (!confirm('Möchten Sie ein neues Projekt beginnen? Nicht gespeicherte Änderungen gehen verloren.')) return;
-  loadState({ page: state.page, swatches: state.swatches, layers: state.layers.map(l => Object.assign({}, l, { visible: true, locked: false })), fields: [], uploads: state.uploads }); changed();
+  loadState({ page: state.page, swatches: state.swatches, layers: state.layers.map(l => Object.assign({}, l, { visible: true, locked: false })), fields: [], uploads: state.uploads });
+  projectHandle = null; projectName = ''; changed(); 
 });
 
 /* Eigene Schriften */
@@ -1617,8 +1752,12 @@ function exportName() {
 
 async function exportSVG() {
   await allFontsReady();
+  const res = await saveFile({ name: exportName() + '.svg', mime: 'image/svg+xml', ext: 'svg', desc: 'SVG-Grafik',
+    makeBlob: async () => new Blob([buildSVG($('chkSvgText').checked)], { type: 'image/svg+xml' }) });
+  if (res) toast('SVG gespeichert: ' + res.name);
+}
+function buildSVG(asText) {
   const p = state.page;
-  const asText = $('chkSvgText').checked;
   let defs = '', body = '';
   if (p.bgExport) body += '<rect width="' + p.w + '" height="' + p.h + '" fill="' + p.bg + '"/>\n';
   const embedded = {};
@@ -1649,7 +1788,7 @@ async function exportSVG() {
   const svg = '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + p.w + 'mm" height="' + p.h + 'mm" viewBox="0 0 ' + p.w + ' ' + p.h + '">\n' +
     (defs ? '<defs><style>\n' + defs + '</style></defs>\n' : '') + body + '</svg>\n';
-  download(new Blob([svg], { type: 'image/svg+xml' }), exportName() + '.svg');
+  return svg;
 }
 
 function pdfPathCommands(doc, cmds, ox = 0, oy = 0) {
@@ -1688,6 +1827,14 @@ function pdfHalftone(doc, el, res) {
 
 async function exportPDF() {
   await allFontsReady();
+  let fallback = 0;
+  const res = await saveFile({ name: exportName() + '.pdf', mime: 'application/pdf', ext: 'pdf', desc: 'PDF-Dokument',
+    makeBlob: async () => { const r = buildPDF(); fallback = r.fallback; return r.blob; } });
+  if (res === false) return;
+  if (fallback) toast(fallback + ' Textfeld(er) wurden in Kurven umgewandelt, da die Schrift nicht als TrueType vorliegt.', 5000);
+  else if (res) toast('PDF gespeichert: ' + res.name);
+}
+function buildPDF() {
   const p = state.page;
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: [p.w, p.h], orientation: p.w > p.h ? 'landscape' : 'portrait', compress: true });
@@ -1745,8 +1892,7 @@ async function exportPDF() {
       for (const L of lay.lines) if (L.text && pdfPathCommands(doc, linePath(L, lay).commands)) doc.fill();
     }
   }
-  doc.save(exportName() + '.pdf');
-  if (fallback) toast(fallback + ' Textfeld(er) wurden in Kurven umgewandelt, da die Schrift nicht als TrueType vorliegt.');
+  return { blob: doc.output('blob'), fallback };
 }
 
 function guard(fn, btn) {
@@ -1758,6 +1904,40 @@ function guard(fn, btn) {
   };
 }
 $('btnSvg').addEventListener('click', guard(exportSVG, 'btnSvg'));
+
+/* Druckvorschau: zeigt exakt das, was auch exportiert wird (Text in Kurven, ohne ausgeblendete Ebenen und Hilfslinien) */
+let ppSvg = '';
+function fitPreview() {
+  const p = state.page, st = document.querySelector('.pp-stage');
+  const k = Math.min((st.clientWidth - 64) / p.w, (st.clientHeight - 64) / p.h);
+  $('ppPage').style.width = (p.w * k) + 'px'; $('ppPage').style.height = (p.h * k) + 'px';
+}
+async function openPreview() {
+  await allFontsReady();
+  ppSvg = buildSVG(false);
+  const p = state.page;
+  $('ppPage').innerHTML = ppSvg.replace(/^<\?xml[^>]*>\s*/, '');
+  $('ppPage').style.background = p.bgExport ? p.bg : '#fff';
+  const hidden = state.layers.filter(l => !l.visible).length;
+  $('ppInfo').textContent = round(p.w, 1) + ' × ' + round(p.h, 1) + ' mm' + (hidden ? ' · ' + hidden + ' ausgeblendete Ebene(n) werden nicht gedruckt' : '');
+  $('printPreview').classList.remove('hidden');
+  fitPreview();
+  $('ppClose').focus();
+}
+function closePreview() { $('printPreview').classList.add('hidden'); }
+$('btnPreview').addEventListener('click', guard(openPreview, 'btnPreview'));
+$('ppClose').addEventListener('click', closePreview);
+$('ppTrim').addEventListener('change', () => $('ppPage').classList.toggle('trim', $('ppTrim').checked));
+$('ppPdf').addEventListener('click', guard(exportPDF, 'ppPdf'));
+$('ppPrint').addEventListener('click', () => {
+  const p = state.page;
+  $('pageStyle').textContent = '@page { size: ' + p.w + 'mm ' + p.h + 'mm; margin: 0; } @media print { #printArea svg { width: ' + p.w + 'mm; height: ' + p.h + 'mm; } }';
+  $('printArea').innerHTML = ppSvg.replace(/^<\?xml[^>]*>\s*/, '');
+  window.print();
+});
+window.addEventListener('afterprint', () => { $('printArea').innerHTML = ''; });
+window.addEventListener('resize', () => { if (!$('printPreview').classList.contains('hidden')) fitPreview(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('printPreview').classList.contains('hidden')) closePreview(); }, true);
 $('btnPdf').addEventListener('click', guard(exportPDF, 'btnPdf'));
 
 /* =========================================================================
@@ -1770,6 +1950,7 @@ $('btnPdf').addEventListener('click', guard(exportPDF, 'btnPdf'));
   try { if (saved) state = normalizeState(JSON.parse(saved)); } catch (e) { /* ignorieren */ }
   renderPage(); renderSwatches();
   setSelection(state.fields.filter(selectable).slice(0, 1).map(e => e.id));
+  updateFileInfo();
   loadCatalog();
 })();
 </script>

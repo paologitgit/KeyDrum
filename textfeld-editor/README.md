@@ -16,9 +16,12 @@ Für den Schriftenkatalog ist eine Internetverbindung nötig; eigene Schriften
 - Ebenen (ein-/ausblenden, sperren, umbenennen, Reihenfolge) und gesperrte Elemente
 - Sperren (Laufweite) mit Schnellwahl
 - Mehrfachauswahl, Ausrichten (an Auswahl, Satzspiegel oder Seite), Verteilen, gleiche Breite
+- Griffpunkte zum Vergrössern/Verkleinern (bei Text skalieren die Eckpunkte auch die Schriftgrösse)
+- Druckvorschau mit Drucken in exakter Seitengrösse
+- Speichern / Speichern unter (Strg/Cmd + S) mit Wahl des Speicherorts; ebenso für PDF und SVG (in Chrome/Edge, sonst Download)
 - Export SVG: Text in Kurven oder als editierbarer Text mit eingebetteten Schriften
 - Export PDF: durchsuchbarer Text mit eingebetteten Schriften oder Text in Kurven
-- Projekte werden automatisch im Browser gesichert und lassen sich als `.json` speichern
+- Projekte werden zusätzlich automatisch im Browser gesichert
 
 **Entwicklung:** Quelltext in `src/editor.html`, Bibliotheken (opentype.js 1.3.4,
 jsPDF 2.5.2) in `vendor/`. Mit `./build.sh` wird `textfeld-editor.html` neu erzeugt.
