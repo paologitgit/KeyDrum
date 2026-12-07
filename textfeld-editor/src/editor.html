@@ -102,6 +102,13 @@
   #ppPage svg { display: block; width: 100%; height: 100%; }
   #ppPage.trim { outline: 1px dashed #d36bd3; outline-offset: -1px; }
   #printArea { display: none; }
+  #saveDialog { position: fixed; inset: 0; background: rgba(20,24,30,.45); z-index: 30; display: grid; place-items: center; }
+  .sd-box { background: #fff; border-radius: 10px; padding: 18px 20px; width: min(440px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .sd-box h3 { margin: 0 0 4px; font-size: 16px; }
+  .sd-name { margin: 0 0 14px; color: var(--muted); word-break: break-all; }
+  .sd-btns { display: flex; flex-direction: column; gap: 8px; }
+  .sd-btns > * { padding: 10px 12px; font-size: 15px; text-align: center; }
+  a.btnlike { border: 1px solid var(--line); border-radius: 6px; color: inherit; text-decoration: none; background: #fff; }
   @media print {
     body > *:not(#printArea) { display: none !important; }
     body { display: block; background: #fff; }
@@ -137,6 +144,9 @@
 <body>
 <header>
   <h1>Textfeld-Editor</h1>
+  <button id="btnUndo" title="Rückgängig (Strg/Cmd + Z)" disabled>↶</button>
+  <button id="btnRedo" title="Wiederholen (Strg/Cmd + Umschalt + Z)" disabled>↷</button>
+  <span class="sep"></span>
   <button id="btnNew" title="Neues, leeres Projekt">Neu</button>
   <button id="btnOpen" title="Gespeichertes Projekt (.json) öffnen">Öffnen …</button>
   <button id="btnSave" title="Projekt speichern (Strg/Cmd + S)">Speichern</button>
@@ -226,7 +236,7 @@
       <div id="swatchGrid"></div>
       <div class="row">
         <label><span>Farbe</span><input type="color" id="swColor"></label>
-        <label><span>Name</span><input type="text" id="swName" placeholder="z. B. Akzent"></label>
+        <label><span>Name</span><input type="text" id="swName" autocapitalize="none" autocorrect="off" placeholder="z. B. Akzent"></label>
       </div>
       <div class="btns">
         <button id="swAdd">+ Neues Farbfeld</button>
@@ -287,15 +297,16 @@
         <label class="row one"><span>Ebene</span><select id="pLayer"></select></label>
         <div class="btns">
           <button id="sameW" title="Alle ausgewählten Elemente erhalten die Breite des zuletzt angeklickten">Gleiche Breite</button>
+          <button id="autoH" class="hidden"></button>
           <button id="fullW" title="Breite des Satzspiegels (von Rand zu Rand)">Satzspiegelbreite</button>
         </div>
-        <p class="hint">Verschieben: Maus oder Pfeiltasten (1 mm, mit Umschalt 10 mm). Grösse ändern: an den runden Punkten ziehen. Bei Text ändern die Eckpunkte auch die Schriftgrösse, die seitlichen Punkte nur die Breite. Bei Farbflächen bleibt mit gedrückter Umschalttaste das Seitenverhältnis erhalten.</p>
+        <p class="hint">Verschieben: Maus oder Pfeiltasten (1 mm, mit Umschalt 10 mm). Grösse ändern: an den runden Punkten ziehen. Eckpunkte skalieren proportional (bei Text inkl. Schriftgrösse), die Punkte an den Seiten ändern nur die Breite bzw. nur die Höhe. Mit gedrückter Umschalttaste: Farbflächen proportional skalieren, Elemente nur waagrecht oder senkrecht verschieben.</p>
       </section>
 
       <!-- Text -->
       <section id="propsText">
         <h2>Text</h2>
-        <label class="row one"><span>Inhalt</span><textarea id="pText" spellcheck="true"></textarea></label>
+        <label class="row one"><span>Inhalt</span><textarea id="pText" spellcheck="true" autocapitalize="none" autocorrect="off" autocomplete="off"></textarea></label>
         <div class="row">
           <label><span>Kategorie</span>
             <select id="pCategory">
@@ -311,11 +322,11 @@
           <label><span>Schnitt</span><select id="pVariant"></select></label>
         </div>
         <label class="row one"><span>Schrift suchen</span>
-          <input type="search" id="fontSearch" placeholder="z. B. Lora, Garamond, Hand …" autocomplete="off">
+          <input type="search" id="fontSearch" autocapitalize="none" autocorrect="off" placeholder="z. B. Lora, Garamond, Hand …" autocomplete="off">
         </label>
         <div id="fontList" tabindex="0" role="listbox" aria-label="Schriften"></div>
         <div class="font-tools">
-          <input type="text" id="previewText" placeholder="Vorschautext (leer = Schriftname)">
+          <input type="text" id="previewText" autocapitalize="none" autocorrect="off" placeholder="Vorschautext (leer = Schriftname)">
           <button id="btnPreviewField" title="Text des ausgewählten Feldes als Vorschautext verwenden">Feldtext</button>
         </div>
         <p class="hint">Mit ↑ / ↓ blättern Sie durch die Liste; die Schrift wird sofort angewendet (Bild ↑ / Bild ↓ springt weiter).</p>
@@ -334,6 +345,13 @@
             <button data-a="left">Links</button>
             <button data-a="center">Mitte</button>
             <button data-a="right">Rechts</button>
+          </div>
+        </label>
+        <label class="row one"><span>Vertikal im Feld (wirkt, wenn das Feld höher ist als der Text)</span>
+          <div class="seg" id="pVAlign">
+            <button data-v="top">Oben</button>
+            <button data-v="middle">Mitte</button>
+            <button data-v="bottom">Unten</button>
           </div>
         </label>
         <span class="lbl">Schriftfarbe</span>
@@ -398,6 +416,19 @@
   <div class="pp-stage"><div id="ppPage"></div></div>
 </div>
 <div id="printArea"></div>
+<div id="saveDialog" class="hidden" role="dialog" aria-label="Datei sichern">
+  <div class="sd-box">
+    <h3>Datei ist bereit</h3>
+    <p id="sdName" class="sd-name"></p>
+    <div class="sd-btns">
+      <button id="sdShare" class="primary">In Dateien sichern / Teilen …</button>
+      <a id="sdDownload" class="btnlike" href="#">Herunterladen</a>
+      <a id="sdOpen" class="btnlike" href="#" target="_blank" rel="noopener">Im neuen Tab öffnen</a>
+      <button id="sdClose">Schliessen</button>
+    </div>
+    <p class="hint">Tipp für iPad: „In Dateien sichern / Teilen“ wählen und dann „In Dateien sichern“ – dort können Sie den Ordner bestimmen.</p>
+  </div>
+</div>
 <style id="pageStyle"></style>
 <input type="color" id="hiddenColor" class="hidden">
 
@@ -744,7 +775,11 @@ function layoutField(f) {
     else if (f.align === 'right') x = f.x + f.w - width;
     return { text, x, baseline: f.y + asc + i * lineH, width };
   });
-  return { status: 'ready', font, entry: e, size, opts, trackMm, lines: out, height: (lines.length - 1) * lineH + asc - desc };
+  const textH = (lines.length - 1) * lineH + asc - desc;
+  const boxH = Math.max(textH, f.boxH || 0);
+  const off = (boxH - textH) * (f.valign === 'middle' ? 0.5 : f.valign === 'bottom' ? 1 : 0);
+  if (off) out.forEach(L => L.baseline += off);
+  return { status: 'ready', font, entry: e, size, opts, trackMm, lines: out, height: boxH, textHeight: textH };
 }
 const linePath = (L, lay) => lay.font.getPath(L.text, L.x, L.baseline, lay.size, lay.opts);
 
@@ -871,7 +906,7 @@ function processImage(el) {
   if (!im || !im.complete || !im.naturalWidth) return null;
   const h = elHeight(el);
   const F = el.filter;
-  const key = JSON.stringify([el.img, round(el.w, 1), F, resolveColor(F.ink), resolveColor(F.light), resolveColor(F.paper)]);
+  const key = JSON.stringify([el.img, round(el.w, 1), round(h, 1), F, resolveColor(F.ink), resolveColor(F.light), resolveColor(F.paper)]);
   const c = procCache[el.id];
   if (c && c.key === key) return c.res;
   const res = (F.mode === 'dots' || F.mode === 'lines') ? halftone(el, im, h) : rasterize(el, im, h);
@@ -884,7 +919,7 @@ function processImage(el) {
    ========================================================================= */
 function elHeight(el) {
   if (el.type === 'text') return layoutField(el).height;
-  if (el.type === 'image') return el.w * el.natH / el.natW;
+  if (el.type === 'image') return el.h || el.w * el.natH / el.natW;
   return el.h;
 }
 function bbox(el) { return { x: el.x, y: el.y, w: el.w, h: elHeight(el) }; }
@@ -961,14 +996,15 @@ function imageSvg(el, h, res, forExport) {
 }
 
 /* Griffpunkte: welche Punkte gibt es je Elementtyp? */
+const COARSE = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 const HANDLE_SETS = {
-  text:  ['nw', 'ne', 'se', 'sw', 'e', 'w'],                    // Ecken skalieren inkl. Schriftgrösse, Seiten ändern die Breite
-  image: ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'],          // immer proportional
+  text:  ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'],          // Ecken skalieren inkl. Schriftgrösse; Seiten: nur Breite bzw. nur Feldhöhe
+  image: ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'],          // Ecken proportional; Seiten dehnen nur horizontal bzw. vertikal
   rect:  ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'],          // frei (Ecken mit Umschalt proportional)
 };
 const CURSORS = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' };
 function handlesSvg(el, h, k) {
-  const r = 5 / k;              // 5 px Radius, unabhängig vom Zoom
+  const r = (COARSE ? 10 : 5) / k;   // Radius in Pixeln, unabhängig vom Zoom (auf Touch-Geräten grösser)
   let out = '';
   for (const a of HANDLE_SETS[el.type]) {
     const cx = el.x + (a.includes('w') ? 0 : a.includes('e') ? el.w : el.w / 2);
@@ -1046,15 +1082,17 @@ paper.addEventListener('pointerdown', (evt) => {
     return;
   }
   const id = g.dataset.id;
+  // Umschalt/Strg + Klick: Auswahl erweitern bzw. verkleinern (erst beim Loslassen ohne Bewegung);
+  // Umschalt + Ziehen: nur waagrecht oder senkrecht verschieben
+  let pendingToggle = null;
   if (additive) {
-    if (selection.includes(id)) setSelection(selection.filter(x => x !== id), primaryId === id ? selection.find(x => x !== id) : primaryId);
+    if (selection.includes(id)) pendingToggle = id;
     else setSelection(selection.concat(id), id);
-    return;
-  }
-  if (!selection.includes(id)) setSelection([id], id);
+  } else if (!selection.includes(id)) setSelection([id], id);
   else if (primaryId !== id) { primaryId = id; renderProps(); renderElList(); renderFontList(); }
   const act = evt.target.dataset.act; if (!act) return;
-  drag = { act, start: p, orig: selEls().map(el => ({ el, x: el.x, y: el.y, w: el.w, h: el.h, bh: elHeight(el), size: el.size })) };
+  drag = { act, start: p, moved: false, pendingToggle, orig: selEls().map(el => ({ el, x: el.x, y: el.y, w: el.w, h: el.h, bh: elHeight(el), size: el.size, boxH: el.boxH,
+    th: el.type === 'text' ? (layoutField(el).textHeight || 0) : 0 })) };
   paper.setPointerCapture(evt.pointerId);
   evt.preventDefault();
 });
@@ -1072,9 +1110,15 @@ paper.addEventListener('pointermove', (evt) => {
   if (!drag) return;
   const p = toMm(evt);
   const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+  if (!drag.moved && Math.hypot(dx, dy) * pxPerMm() < 3) return;   // kleine Zitterbewegungen ignorieren
+  drag.moved = true;
   for (const o of drag.orig) {
     const el = o.el;
-    if (drag.act === 'move') { el.x = round(o.x + dx, 1); el.y = round(o.y + dy, 1); }
+    if (drag.act === 'move') {
+      // mit Umschalt nur waagrecht oder senkrecht verschieben
+      const [mx, my] = evt.shiftKey ? (Math.abs(dx) > Math.abs(dy) ? [dx, 0] : [0, dy]) : [dx, dy];
+      el.x = round(o.x + mx, 1); el.y = round(o.y + my, 1);
+    }
     else resizeEl(o, drag.act, dx, dy, evt.shiftKey);
   }
   render(); syncGeometryInputs();
@@ -1087,12 +1131,17 @@ function resizeEl(o, act, dx, dy, shift) {
   if (act.includes('s')) B += dy;
   if (act.includes('n')) T += dy;
   const corner = act.length === 2;
-  const proportional = el.type === 'image' || (el.type === 'text' && corner) || (el.type === 'rect' && corner && shift);
+  const proportional = ((el.type === 'image' || el.type === 'text') && corner) || (el.type === 'rect' && corner && shift);
   if (!proportional) {
     // frei: nur die gezogenen Kanten ändern sich
     const w = Math.max(2, R - L), h = Math.max(1, B - T);
     if (act.includes('e') || act.includes('w')) { el.w = round(w, 1); el.x = round(act.includes('w') ? o.x + o.w - w : o.x, 1); }
-    if (el.type === 'rect' && (act.includes('n') || act.includes('s'))) { el.h = round(h, 1); el.y = round(act.includes('n') ? o.y + o.bh - h : o.y, 1); }
+    if (act === 'e' || act === 'w') { if (el.type === 'image') el.h = round(o.bh, 1); }
+    if (act === 'n' || act === 's') {
+      const hh = el.type === 'text' ? Math.max(h, o.th) : h;
+      if (el.type === 'text') el.boxH = round(hh, 1); else el.h = round(hh, 1);
+      el.y = round(act === 'n' ? o.y + o.bh - hh : o.y, 1);
+    }
     return;
   }
   // proportional skalieren, die gegenüberliegende Ecke/Kante bleibt fest
@@ -1103,12 +1152,20 @@ function resizeEl(o, act, dx, dy, shift) {
   el.w = round(w, 1);
   el.x = round(act.includes('w') ? o.x + o.w - w : o.x, 1);
   el.y = round(act.includes('n') ? o.y + o.bh - h : o.y, 1);
-  if (el.type === 'rect') el.h = round(h, 1);
+  if (el.type === 'rect' || (el.type === 'image' && o.h)) el.h = round(h, 1);
+  if (el.type === 'text' && o.boxH) el.boxH = round(o.boxH * sc, 1);
   if (el.type === 'text') el.size = Math.max(1, Math.round(o.size * sc * 2) / 2);
 }
 const endDrag = () => {
   if (marquee) { marquee = null; setSelection(selection, primaryId); return; }
-  if (drag) { const resized = drag.act !== 'move'; drag = null; changed(false); if (resized) renderElList(); }
+  if (drag) {
+    const d = drag; drag = null;
+    if (!d.moved) {
+      if (d.pendingToggle) setSelection(selection.filter(x => x !== d.pendingToggle), primaryId === d.pendingToggle ? selection.find(x => x !== d.pendingToggle) : primaryId);
+      return;
+    }
+    changed(false); if (d.act !== 'move') renderElList();
+  }
 };
 paper.addEventListener('pointerup', endDrag);
 paper.addEventListener('pointercancel', endDrag);
@@ -1229,7 +1286,6 @@ $('layDel').addEventListener('click', () => {
   if (els.length && !confirm('Möchten Sie die Ebene „' + L.name + '“ mit ' + els.length + ' Element(en) löschen?')) return;
   state.fields = state.fields.filter(e => e.layer !== L.id);
   state.layers = state.layers.filter(x => x !== L);
-  cleanupImages();
   activeLayer = null;
   setSelection(selection); changed();
 });
@@ -1321,6 +1377,7 @@ function renderProps() {
     fillVariants(t);
     $('pSize').value = t.size; $('pLine').value = t.lineHeight; $('pTrack').value = t.tracking;
     document.querySelectorAll('#pAlign button').forEach(b => b.classList.toggle('on', b.dataset.a === t.align));
+    document.querySelectorAll('#pVAlign button').forEach(b => b.classList.toggle('on', b.dataset.v === (t.valign || 'top')));
     colorCtl('ccText', t.color, (c) => { selOf('text').forEach(f => f.color = c); changed(); renderProps(); });
     renderFontStatus();
   }
@@ -1357,8 +1414,10 @@ function syncGeometryInputs() {
   if (p.type === 'text' && document.activeElement !== $('pSize')) $('pSize').value = p.size;
   const vals = { pX: p.x, pY: p.y, pW: p.w, pH: round(elHeight(p), 2) };
   for (const [id, v] of Object.entries(vals)) if (document.activeElement !== $(id)) $(id).value = round(v, 2);
-  $('pH').disabled = p.type !== 'rect';
-  $('pH').title = p.type === 'rect' ? '' : (p.type === 'text' ? 'Ergibt sich aus dem Text' : 'Ergibt sich aus dem Seitenverhältnis des Bildes');
+  $('pH').disabled = false;
+  $('pH').title = p.type === 'text' ? 'Feldhöhe (mindestens so hoch wie der Text)' : p.type === 'image' ? 'Höhe ändern dehnt das Bild vertikal' : '';
+  $('autoH').classList.toggle('hidden', !((p.type === 'text' && p.boxH) || (p.type === 'image' && p.h)));
+  $('autoH').textContent = p.type === 'text' ? 'Höhe automatisch' : 'Seitenverhältnis zurücksetzen';
 }
 function fillVariants(f) {
   const c = findCatalog(f.font);
@@ -1417,7 +1476,19 @@ $('pAlign').addEventListener('click', (e) => {
 $('pX').addEventListener('input', () => { const p = primary(), v = parseFloat($('pX').value); if (p && isFinite(v)) { p.x = v; changed(); } });
 $('pY').addEventListener('input', () => { const p = primary(), v = parseFloat($('pY').value); if (p && isFinite(v)) { p.y = v; changed(); } });
 $('pW').addEventListener('input', () => { const v = parseFloat($('pW').value); if (!isFinite(v) || v < 2) return; selEls().forEach(el => el.w = v); changed(); });
-$('pH').addEventListener('input', () => { const v = parseFloat($('pH').value); if (!isFinite(v) || v < 1) return; selOf('rect').forEach(el => el.h = v); changed(); });
+$('pH').addEventListener('input', () => {
+  const v = parseFloat($('pH').value); if (!isFinite(v) || v < 1) return;
+  selEls().forEach(el => { if (el.type === 'text') el.boxH = v; else el.h = v; });
+  changed(); syncGeometryInputs();
+});
+$('autoH').addEventListener('click', () => {
+  selEls().forEach(el => { if (el.type === 'text') delete el.boxH; if (el.type === 'image') delete el.h; });
+  changed(); syncGeometryInputs();
+});
+$('pVAlign').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  selOf('text').forEach(f => f.valign = b.dataset.v); changed(); renderProps();
+});
 $('pLayer').addEventListener('change', () => {
   const id = $('pLayer').value; if (!id) return;
   const els = selEls(); els.forEach(el => el.layer = id);
@@ -1537,7 +1608,6 @@ function deleteSel() {
   const els = selEls(); if (!els.length) return;
   const idx = state.fields.indexOf(els[0]);
   state.fields = state.fields.filter(e => !els.includes(e));
-  cleanupImages();
   const next = state.fields[Math.min(idx, state.fields.length - 1)];
   setSelection(next ? [next.id] : []); changed();
 }
@@ -1610,17 +1680,77 @@ async function idbGet(k) {
   return new Promise((res, rej) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
 let saveTimer = null;
-function changed(rerender = true) {
-  if (rerender) render();
-  if (!dirty) { dirty = true; updateFileInfo(); }
+/* ---- Verlauf für Rückgängig / Wiederholen ----
+   Momentaufnahmen ohne Bild- und Schriftdaten (diese ändern sich nie und bleiben im Speicher). */
+const undoStack = [], redoStack = [];
+let lastSnap = null, histTimer = null;
+const snapshot = () => JSON.stringify(Object.assign({}, state, { images: undefined, uploads: undefined }));
+function commitHistory() {
+  clearTimeout(histTimer); histTimer = null;
+  const cur = snapshot();
+  if (lastSnap !== null && cur !== lastSnap) {
+    undoStack.push(lastSnap); if (undoStack.length > 200) undoStack.shift();
+    redoStack.length = 0;
+  }
+  lastSnap = cur; updateUndoButtons();
+}
+function updateUndoButtons() { $('btnUndo').disabled = !undoStack.length && !histTimer; $('btnRedo').disabled = !redoStack.length; }
+function restoreSnapshot(json) {
+  const obj = JSON.parse(json);
+  obj.images = state.images; obj.uploads = state.uploads;
+  const keepSel = selection.slice(), keepPrim = primaryId;
+  state = normalizeState(obj);
+  for (const k of Object.keys(procCache)) delete procCache[k];
+  renderPage(); renderSwatches();
+  setSelection(keepSel, keepPrim);
+  if (primaryText()) $('pText').value = primaryText().text;
+  saveSoon();
+  dirty = true; updateFileInfo();
+}
+function undo() {
+  if (histTimer) commitHistory();
+  if (!undoStack.length) return;
+  redoStack.push(lastSnap); lastSnap = undoStack.pop();
+  restoreSnapshot(lastSnap); updateUndoButtons();
+}
+function redo() {
+  if (histTimer) commitHistory();
+  if (!redoStack.length) return;
+  undoStack.push(lastSnap); lastSnap = redoStack.pop();
+  restoreSnapshot(lastSnap); updateUndoButtons();
+}
+$('btnUndo').addEventListener('click', undo);
+$('btnRedo').addEventListener('click', redo);
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if (['fontSearch', 'previewText', 'swName'].includes(e.target.id)) return;   // dort normales Rückgängig des Eingabefelds
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
+}, true);
+function saveSoon() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const json = JSON.stringify(state);
+    const json = serializeState();
     idbSet('projekt', json).catch(() => { try { localStorage.setItem(LEGACY_KEY, json); } catch (e) { /* zu gross */ } });
   }, 500);
 }
+/* Für Speichern/Autosave: nur Bilder mitnehmen, die noch verwendet werden */
+function serializeState() {
+  const used = new Set(state.fields.filter(e => e.type === 'image').map(e => e.img));
+  const images = {}; for (const k of used) if (state.images[k]) images[k] = state.images[k];
+  return JSON.stringify(Object.assign({}, state, { images }));
+}
+function changed(rerender = true) {
+  if (rerender) render();
+  clearTimeout(histTimer); histTimer = setTimeout(commitHistory, 400); updateUndoButtons();
+  if (!dirty) { dirty = true; updateFileInfo(); }
+  saveSoon();
+}
 function loadState(obj) {
   state = normalizeState(obj);
+  undoStack.length = 0; redoStack.length = 0; lastSnap = snapshot(); clearTimeout(histTimer); histTimer = null;
+  if ($('btnUndo')) updateUndoButtons();
   for (const k of Object.keys(procCache)) delete procCache[k];
   for (const k of Object.keys(imgEls)) delete imgEls[k];
   addUploadsToCatalog();
@@ -1654,21 +1784,46 @@ async function saveFile({ name, mime, ext, desc, makeBlob, handle }) {
       // Dialog im aktuellen Umfeld nicht erlaubt (z. B. eingebettete Vorschau): normaler Download
     }
   }
-  download(await makeBlob(), name);
+  offerFile(await makeBlob(), name, mime);
   return null;
 }
+/* Auf iPad/iPhone (und anderen Touch-Geräten ohne Speicherdialog) funktioniert der direkte Download schlecht.
+   Dort erscheint ein Dialog: Über „In Dateien sichern / Teilen“ lässt sich der Speicherort wählen. */
+const IS_TOUCH_DEVICE = /iPad|iPhone|iPod|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let offerUrl = null, offerFileObj = null;
+function offerFile(blob, name, mime) {
+  if (!IS_TOUCH_DEVICE) { download(blob, name); return; }
+  offerFileObj = new File([blob], name, { type: mime || blob.type });
+  if (offerUrl) URL.revokeObjectURL(offerUrl);
+  offerUrl = URL.createObjectURL(blob);
+  const canShare = navigator.canShare && navigator.canShare({ files: [offerFileObj] });
+  $('sdName').textContent = name + ' (' + Math.max(1, Math.round(blob.size / 1024)) + ' KB)';
+  $('sdShare').classList.toggle('hidden', !canShare);
+  $('sdDownload').href = offerUrl; $('sdDownload').download = name;
+  $('sdOpen').href = offerUrl;
+  $('sdOpen').classList.toggle('hidden', !/pdf|svg/.test(mime || ''));
+  $('saveDialog').classList.remove('hidden');
+}
+function closeOffer() { $('saveDialog').classList.add('hidden'); }
 async function saveProject(asNew) {
   const res = await saveFile({
     name: (projectName || exportName() + '.json'), mime: 'application/json', ext: 'json', desc: 'Textfeld-Editor-Projekt',
-    makeBlob: async () => new Blob([JSON.stringify(state)], { type: 'application/json' }),
+    makeBlob: async () => new Blob([serializeState()], { type: 'application/json' }),
     handle: asNew ? null : projectHandle,
   });
   if (res === false) return;
   if (res) { projectHandle = res; projectName = res.name; }
   else if (!projectName) projectName = exportName() + '.json';
   dirty = false; updateFileInfo();
-  toast(res ? 'Gespeichert: ' + projectName : 'Projekt wurde in den Download-Ordner gespeichert.');
+  if (res) toast('Gespeichert: ' + projectName);
+  else if (!IS_TOUCH_DEVICE) toast('Projekt wurde in den Download-Ordner gespeichert.');
 }
+$('sdShare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [offerFileObj], title: offerFileObj.name }); closeOffer(); }
+  catch (e) { if (!e || e.name !== 'AbortError') toast('Teilen ist hier nicht möglich. Bitte „Herunterladen“ verwenden.'); }
+});
+$('sdClose').addEventListener('click', closeOffer);
+$('sdDownload').addEventListener('click', () => setTimeout(closeOffer, 300));
 $('btnSave').addEventListener('click', guard(() => saveProject(false), 'btnSave'));
 $('btnSaveAs').addEventListener('click', guard(() => saveProject(true), 'btnSaveAs'));
 document.addEventListener('keydown', (e) => {
@@ -1951,6 +2106,7 @@ $('btnPdf').addEventListener('click', guard(exportPDF, 'btnPdf'));
   renderPage(); renderSwatches();
   setSelection(state.fields.filter(selectable).slice(0, 1).map(e => e.id));
   updateFileInfo();
+  lastSnap = snapshot(); updateUndoButtons();
   loadCatalog();
 })();
 </script>

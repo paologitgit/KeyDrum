@@ -16,7 +16,9 @@ Für den Schriftenkatalog ist eine Internetverbindung nötig; eigene Schriften
 - Ebenen (ein-/ausblenden, sperren, umbenennen, Reihenfolge) und gesperrte Elemente
 - Sperren (Laufweite) mit Schnellwahl
 - Mehrfachauswahl, Ausrichten (an Auswahl, Satzspiegel oder Seite), Verteilen, gleiche Breite
-- Griffpunkte zum Vergrössern/Verkleinern (bei Text skalieren die Eckpunkte auch die Schriftgrösse)
+- Griffpunkte: Ecken proportional (bei Text inkl. Schriftgrösse), Seiten nur horizontal bzw. vertikal; Feldhöhe und vertikale Ausrichtung für Text
+- Rückgängig / Wiederholen (Strg/Cmd + Z, Strg/Cmd + Umschalt + Z)
+- iPad/iPhone: Dialog „In Dateien sichern / Teilen“ statt Download, keine automatische Grossschreibung
 - Druckvorschau mit Drucken in exakter Seitengrösse
 - Speichern / Speichern unter (Strg/Cmd + S) mit Wahl des Speicherorts; ebenso für PDF und SVG (in Chrome/Edge, sonst Download)
 - Export SVG: Text in Kurven oder als editierbarer Text mit eingebetteten Schriften
