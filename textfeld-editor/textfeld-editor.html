@@ -422,11 +422,11 @@
     <p id="sdName" class="sd-name"></p>
     <div class="sd-btns">
       <button id="sdShare" class="primary">In Dateien sichern / Teilen …</button>
-      <a id="sdDownload" class="btnlike" href="#">Herunterladen</a>
+      <a id="sdDownload" class="btnlike" href="#" target="_blank" rel="noopener">Herunterladen</a>
       <a id="sdOpen" class="btnlike" href="#" target="_blank" rel="noopener">Im neuen Tab öffnen</a>
       <button id="sdClose">Schliessen</button>
     </div>
-    <p class="hint">Tipp für iPad: „In Dateien sichern / Teilen“ wählen und dann „In Dateien sichern“ – dort können Sie den Ordner bestimmen.</p>
+    <p class="hint" id="sdHint"></p>
   </div>
 </div>
 <style id="pageStyle"></style>
@@ -2127,6 +2127,11 @@ document.addEventListener('keydown', (e) => {
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
   else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
 }, true);
+function saveNow() {
+  clearTimeout(saveTimer);
+  const json = serializeState();
+  idbSet('projekt', json).catch(() => { try { localStorage.setItem(LEGACY_KEY, json); } catch (e) { /* zu gross */ } });
+}
 function saveSoon() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -2197,10 +2202,17 @@ function offerFile(blob, name, mime) {
   offerUrl = URL.createObjectURL(blob);
   const canShare = navigator.canShare && navigator.canShare({ files: [offerFileObj] });
   $('sdName').textContent = name + ' (' + Math.max(1, Math.round(blob.size / 1024)) + ' KB)';
+  saveNow();   // Arbeit vorsorglich sichern, falls das Fenster verlassen wird
   $('sdShare').classList.toggle('hidden', !canShare);
+  // Links, die die Datei anzeigen, können auf dem iPad das Editor-Fenster ersetzen.
+  // Wenn Teilen möglich ist, werden sie deshalb nicht angeboten.
+  $('sdDownload').classList.toggle('hidden', !!canShare);
+  $('sdOpen').classList.toggle('hidden', !!canShare || !/pdf|svg/.test(mime || ''));
   $('sdDownload').href = offerUrl; $('sdDownload').download = name;
   $('sdOpen').href = offerUrl;
-  $('sdOpen').classList.toggle('hidden', !/pdf|svg/.test(mime || ''));
+  $('sdHint').textContent = canShare
+    ? 'Im folgenden Menü „In Dateien sichern“ wählen – dort bestimmen Sie den Ordner. Danach sind Sie wieder im Editor.'
+    : 'Die Datei öffnet sich in einem neuen Tab. Zum Editor gelangen Sie über die Tab-Übersicht zurück; Ihre Arbeit bleibt erhalten.';
   $('saveDialog').classList.remove('hidden');
 }
 function closeOffer() { $('saveDialog').classList.add('hidden'); }
