@@ -435,6 +435,7 @@
 
 <!--LIB:OPENTYPE-->
 <!--LIB:JSPDF-->
+<!--LIB:BASEFONTS-->
 <script>
 'use strict';
 /* =========================================================================
@@ -507,7 +508,7 @@ function defaultState() {
       { id: uid(), type: 'text', text: 'Überschrift', font: { source: 'fontsource', id: 'playfair-display', family: 'Playfair Display', weight: 700, style: 'normal' },
         size: 36, lineHeight: 1.15, tracking: 0, align: 'left', color: '@s0', x: 20, y: 25, w: 170, layer: 'L1' },
       { id: uid(), type: 'text', text: 'Dies ist ein Textfeld. Schrift, Schnitt und Grösse lassen sich für jedes Feld einzeln festlegen.\n\nDoppelte Zeilenumbrüche erzeugen Leerzeilen.',
-        font: { source: 'fontsource', id: 'roboto', family: 'Roboto', weight: 400, style: 'normal' },
+        font: { source: 'fontsource', id: 'source-sans-3', family: 'Source Sans 3', weight: 400, style: 'normal' },
         size: 12, lineHeight: 1.4, tracking: 0, align: 'left', color: '@s0', x: 20, y: 50, w: 120, layer: 'L1' },
     ],
     uploads: {},   // eigene Schriften: id -> { family, weight, style, base64 }
@@ -578,6 +579,11 @@ const fontKey = (f) => f.source + ':' + f.id + ':' + f.weight + ':' + f.style;
 const offlineData = {};            // 'id:gewicht:stil' -> TTF als Base64
 const offlineIndex = {};           // id -> { family, category, weights, styles, variants }
 window.textfeldEditorFont = (id, w, st, b64) => { offlineData[id + ':' + w + ':' + st] = b64; };
+// eingebaute Basisschriften (immer verfügbar, auch ohne Ordner und Internet)
+for (const a of (window.__baseFontData || [])) window.textfeldEditorFont(a[0], a[1], a[2], a[3]);
+delete window.__baseFontData;
+for (const f of (window.TEXTFELD_BASE_FONTS || [])) offlineIndex[f.id] = f;
+let folderFound = false;
 const scriptCache = {};
 function loadScript(src) {
   if (!scriptCache[src]) {
@@ -591,7 +597,8 @@ function loadScript(src) {
 }
 async function loadOfflineIndex() {
   try { await loadScript('schriften/index.js'); } catch (e) { return; }
-  for (const f of (window.TEXTFELD_OFFLINE_FONTS || [])) offlineIndex[f.id] = f;
+  folderFound = true;
+  for (const f of (window.TEXTFELD_OFFLINE_FONTS || [])) offlineIndex[f.id] = f;   // Ordner ergänzt die Basisschriften
 }
 const hasOffline = (font) => { const o = offlineIndex[font.id]; return !!o && o.variants.includes(font.weight + '-' + font.style); };
 async function offlineBuffer(id, w, st) {
@@ -605,6 +612,8 @@ async function loadCatalog() {
   await loadOfflineIndex();
   const offlineList = Object.values(offlineIndex).map(f => ({ id: f.id, family: f.family, category: f.category, weights: f.weights, styles: f.styles, source: 'fontsource', offline: true }));
   const nOff = offlineList.length;
+  // Offline-Schriften sofort zeigen, während der Online-Katalog noch lädt
+  catalog = offlineList.slice().sort((a, b) => a.family.localeCompare(b.family)); addUploadsToCatalog(); renderFontList();
   try {
     const res = await fetch(API);
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -615,13 +624,12 @@ async function loadCatalog() {
     // Offline-Schriften, die der Online-Katalog nicht kennt, trotzdem anbieten
     for (const o of offlineList) if (!catalog.some(c => c.id === o.id)) catalog.push(o);
     catalog.sort((a, b) => a.family.localeCompare(b.family));
-    $('catalogStatus').textContent = catalog.length + ' freie Schriften verfügbar' + (nOff ? ', davon ' + nOff + ' auch offline (Ordner „schriften“).' : '.');
+    $('catalogStatus').textContent = catalog.length + ' freie Schriften verfügbar, davon ' + nOff + ' auch offline' + (folderFound ? ' (Ordner „schriften“).' : ' (eingebaute Basisschriften).');
   } catch (e) {
     catalog = offlineList.sort((a, b) => a.family.localeCompare(b.family));
-    $('catalogStatus').textContent = nOff
+    $('catalogStatus').textContent = folderFound
       ? 'Offline-Modus: ' + nOff + ' Schriften aus dem Ordner „schriften“ verfügbar.'
-      : 'Keine Internetverbindung und kein Ordner „schriften“ gefunden. Eigene Schriften lassen sich weiterhin hochladen.';
-    if (!nOff) $('catalogStatus').classList.add('status', 'err');
+      : 'Offline-Modus: nur ' + nOff + ' eingebaute Basisschriften verfügbar. Für 64 Schriften legen Sie den Ordner „schriften“ in denselben Ordner wie diese Datei (ZIP-Datei vorher entpacken).';
   }
   addUploadsToCatalog();
   // Schriften, die vor dem Laden des Katalogs fehlschlugen, erneut versuchen
@@ -741,10 +749,13 @@ function renderFontList() {
   const cat = $('pCategory').value;
   fontRows = catalog.filter(c => (!cat || (cat === 'offline' ? c.offline : c.category === cat)) && (!q || c.family.toLowerCase().includes(q)));
   const f = primaryText();
+  $('fontSearch').placeholder = f ? 'Aktuell: ' + f.font.family + ' – zum Suchen tippen' : 'z. B. Lora, Garamond, Hand …';
   activeIdx = f ? fontRows.findIndex(c => c.source === f.font.source && c.id === f.font.id) : -1;
   previewObserver.disconnect();
   if (!fontRows.length) {
-    list.innerHTML = '<div class="font-empty">' + (catalog.length ? 'Keine passende Schrift gefunden.' : 'Keine Schriften verfügbar.') + '</div>';
+    list.innerHTML = '<div class="font-empty">' + (catalog.length
+      ? 'Keine passende Schrift gefunden.' + (q ? ' Bitte Suchbegriff ändern.' : '') + (cat ? ' Bitte Kategorie „Alle Schriften“ wählen.' : '')
+      : 'Die Schriften werden geladen …') + '</div>';
     return;
   }
   list.innerHTML = fontRows.map((c, i) => {
@@ -783,7 +794,7 @@ function applyCatalogFont(c) {
     const style = c.styles.includes(f.font.style) ? f.font.style : c.styles[0];
     f.font = { source: c.source, id: c.id, family: c.realFamily || c.family, weight, style };
   }
-  changed(); const p = primaryText(); if (p) fillVariants(p); renderFontStatus(); renderElList();
+  changed(); const p = primaryText(); if (p) { fillVariants(p); $('fontSearch').placeholder = 'Aktuell: ' + p.font.family + ' – zum Suchen tippen'; } renderFontStatus(); renderElList();
 }
 function fontListKeys(evt) {
   const steps = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 };
@@ -1603,7 +1614,7 @@ $('btnAddText').addEventListener('click', () => {
   const m = state.page.margin || 20;
   addElement({
     id: uid(), type: 'text', text: 'Neuer Text',
-    font: last ? Object.assign({}, last.font) : { source: 'fontsource', id: 'roboto', family: 'Roboto', weight: 400, style: 'normal' },
+    font: last ? Object.assign({}, last.font) : { source: 'fontsource', id: 'source-sans-3', family: 'Source Sans 3', weight: 400, style: 'normal' },
     size: last ? last.size : 14, lineHeight: last ? last.lineHeight : 1.3, tracking: 0, align: 'left',
     color: last ? last.color : '@s0', x: m, y: nextY(10), w: round(Math.min(120, state.page.w - 2 * m), 1),
   }) && ($('pText').focus(), $('pText').select());

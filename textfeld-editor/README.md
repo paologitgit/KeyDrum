@@ -5,7 +5,7 @@ und Export als SVG oder PDF.
 
 **Verwendung:** `textfeld-editor.html` im Browser öffnen (Doppelklick genügt).
 
-**Offline:** Liegt der Ordner `schriften/` neben `textfeld-editor.html`, stehen
+**Offline:** Sechs Basisschriften (Andika, Atkinson Hyperlegible, Source Sans 3, Lora, Playfair Display, Caveat) sind in die HTML-Datei eingebaut und funktionieren immer. Liegt zusätzlich der Ordner `schriften/` neben `textfeld-editor.html`, stehen
 64 Schriftfamilien ohne Internet zur Verfügung (Lizenzen in `schriften/lizenzen/`).
 Mit Internet kommt der vollständige Fontsource-Katalog dazu. Den Ordner erzeugt
 `schriften-erstellen.py` (benötigt npm und fontTools); die Auswahl steht oben im Skript.
