@@ -252,7 +252,7 @@
         <button id="btnUpload">Eigene Schrift hochladen …</button>
         <input id="fileFont" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" multiple class="hidden">
       </div>
-      <p class="hint">Freie Schriften (Google Fonts und weitere Open-Source-Schriften) über <a href="https://fontsource.org" target="_blank" rel="noopener">Fontsource</a>. Eigene Schriften werden im Projekt mitgespeichert. Bitte beachten Sie die Lizenz der jeweiligen Schrift.</p>
+      <p class="hint">Freie Schriften (Google Fonts und weitere Open-Source-Schriften) über <a href="https://fontsource.org" target="_blank" rel="noopener">Fontsource</a>. Für die Nutzung ohne Internet legen Sie den Ordner „schriften“ in denselben Ordner wie diese Datei. Eigene Schriften werden im Projekt mitgespeichert. Bitte beachten Sie die Lizenz der jeweiligen Schrift.</p>
     </section>
   </aside>
 
@@ -317,6 +317,7 @@
               <option value="handwriting">Handschrift</option>
               <option value="monospace">Monospace</option>
               <option value="upload">Eigene Schriften</option>
+              <option value="offline">Offline verfügbar</option>
             </select>
           </label>
           <label><span>Schnitt</span><select id="pVariant"></select></label>
@@ -572,21 +573,60 @@ const metaCache = {};
 const fontCache = {};
 const fontKey = (f) => f.source + ':' + f.id + ':' + f.weight + ':' + f.style;
 
+/* ---- Offline-Schriften: Ordner „schriften“ neben der HTML-Datei ----
+   Jede Schriftdatei liegt dort als kleine .js-Datei; so lässt sie sich auch direkt von der Festplatte laden. */
+const offlineData = {};            // 'id:gewicht:stil' -> TTF als Base64
+const offlineIndex = {};           // id -> { family, category, weights, styles, variants }
+window.textfeldEditorFont = (id, w, st, b64) => { offlineData[id + ':' + w + ':' + st] = b64; };
+const scriptCache = {};
+function loadScript(src) {
+  if (!scriptCache[src]) {
+    scriptCache[src] = new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = src;
+      sc.onload = res; sc.onerror = () => { delete scriptCache[src]; sc.remove(); rej(new Error('Datei nicht gefunden: ' + src)); };
+      document.head.appendChild(sc);
+    });
+  }
+  return scriptCache[src];
+}
+async function loadOfflineIndex() {
+  try { await loadScript('schriften/index.js'); } catch (e) { return; }
+  for (const f of (window.TEXTFELD_OFFLINE_FONTS || [])) offlineIndex[f.id] = f;
+}
+const hasOffline = (font) => { const o = offlineIndex[font.id]; return !!o && o.variants.includes(font.weight + '-' + font.style); };
+async function offlineBuffer(id, w, st) {
+  const k = id + ':' + w + ':' + st;
+  if (!offlineData[k]) await loadScript('schriften/' + id + '/' + id + '-' + w + '-' + st + '.js');
+  if (!offlineData[k]) throw new Error('Schriftdatei unvollständig');
+  return base64ToBuf(offlineData[k]);
+}
+
 async function loadCatalog() {
+  await loadOfflineIndex();
+  const offlineList = Object.values(offlineIndex).map(f => ({ id: f.id, family: f.family, category: f.category, weights: f.weights, styles: f.styles, source: 'fontsource', offline: true }));
+  const nOff = offlineList.length;
   try {
     const res = await fetch(API);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const list = await res.json();
     catalog = list
       .filter(f => (f.subsets || []).includes('latin'))
-      .map(f => ({ id: f.id, family: f.family, category: f.category, weights: f.weights, styles: f.styles, source: 'fontsource' }))
-      .sort((a, b) => a.family.localeCompare(b.family));
-    $('catalogStatus').textContent = catalog.length + ' freie Schriften verfügbar.';
+      .map(f => ({ id: f.id, family: f.family, category: f.category, weights: f.weights, styles: f.styles, source: 'fontsource', offline: !!offlineIndex[f.id] }));
+    // Offline-Schriften, die der Online-Katalog nicht kennt, trotzdem anbieten
+    for (const o of offlineList) if (!catalog.some(c => c.id === o.id)) catalog.push(o);
+    catalog.sort((a, b) => a.family.localeCompare(b.family));
+    $('catalogStatus').textContent = catalog.length + ' freie Schriften verfügbar' + (nOff ? ', davon ' + nOff + ' auch offline (Ordner „schriften“).' : '.');
   } catch (e) {
-    $('catalogStatus').textContent = 'Der Schriftenkatalog konnte nicht geladen werden (keine Internetverbindung?). Eigene Schriften lassen sich weiterhin hochladen.';
-    $('catalogStatus').classList.add('status', 'err');
+    catalog = offlineList.sort((a, b) => a.family.localeCompare(b.family));
+    $('catalogStatus').textContent = nOff
+      ? 'Offline-Modus: ' + nOff + ' Schriften aus dem Ordner „schriften“ verfügbar.'
+      : 'Keine Internetverbindung und kein Ordner „schriften“ gefunden. Eigene Schriften lassen sich weiterhin hochladen.';
+    if (!nOff) $('catalogStatus').classList.add('status', 'err');
   }
   addUploadsToCatalog();
+  // Schriften, die vor dem Laden des Katalogs fehlschlugen, erneut versuchen
+  for (const k of Object.keys(fontCache)) if (fontCache[k].status === 'error') delete fontCache[k];
+  render();
   renderFontList();
   renderProps();
 }
@@ -614,7 +654,15 @@ async function fetchFontBuffer(font) {
     if (!u) throw new Error('Eigene Schrift fehlt – bitte erneut hochladen');
     return base64ToBuf(u.base64);
   }
-  const meta = await fontsourceMeta(font.id);
+  if (hasOffline(font)) {
+    try { return await offlineBuffer(font.id, font.weight, font.style); } catch (e) { /* weiter mit online */ }
+  }
+  let meta;
+  try { meta = await fontsourceMeta(font.id); }
+  catch (e) {
+    if (e instanceof TypeError || !navigator.onLine) throw new Error('Keine Internetverbindung, und diese Schrift liegt nicht im Ordner „schriften“');
+    throw e;
+  }
   const byStyle = meta.variants && meta.variants[font.weight] && meta.variants[font.weight][font.style];
   if (!byStyle) throw new Error('Schnitt nicht verfügbar');
   const subset = byStyle.latin || byStyle[meta.defSubset] || Object.values(byStyle)[0];
@@ -660,6 +708,14 @@ function loadPreviewFont(c) {
   if (c.source === 'upload') {
     const u = state.uploads[c.id]; if (!u) return;
     src = base64ToBuf(u.base64);
+  } else if (offlineIndex[c.id]) {
+    const v = offlineIndex[c.id].variants;
+    const pick = (v.includes('400-normal') ? '400-normal' : v.find(x => x.endsWith('-normal')) || v[0]).split('-');
+    offlineBuffer(c.id, +pick[0], pick[1])
+      .then(buf => new FontFace(prevFamily(c), buf).load())
+      .then(ff => document.fonts.add(ff))
+      .catch(() => { previewLoaded[k] = 'error'; });
+    return;
   } else {
     const w = c.weights.includes(400) ? 400 : c.weights[0];
     const s = c.styles.includes('normal') ? 'normal' : c.styles[0];
@@ -683,7 +739,7 @@ function renderFontList() {
   const list = $('fontList');
   const q = $('fontSearch').value.trim().toLowerCase();
   const cat = $('pCategory').value;
-  fontRows = catalog.filter(c => (!cat || c.category === cat) && (!q || c.family.toLowerCase().includes(q)));
+  fontRows = catalog.filter(c => (!cat || (cat === 'offline' ? c.offline : c.category === cat)) && (!q || c.family.toLowerCase().includes(q)));
   const f = primaryText();
   activeIdx = f ? fontRows.findIndex(c => c.source === f.font.source && c.id === f.font.id) : -1;
   previewObserver.disconnect();
@@ -695,7 +751,7 @@ function renderFontList() {
     const n = c.weights.length * c.styles.length;
     return '<div class="font-row' + (i === activeIdx ? ' on' : '') + '" role="option" data-i="' + i + '">' +
       '<div class="font-sample" style="font-family:\'' + prevFamily(c) + '\', system-ui, sans-serif">' + esc(previewSample(c)) + '</div>' +
-      '<div class="font-meta">' + esc(c.family) + ' · ' + (CAT_LABELS[c.category] || c.category || '') + ' · ' + n + (n === 1 ? ' Schnitt' : ' Schnitte') + '</div></div>';
+      '<div class="font-meta">' + esc(c.family) + ' · ' + (CAT_LABELS[c.category] || c.category || '') + ' · ' + n + (n === 1 ? ' Schnitt' : ' Schnitte') + (c.offline ? ' · offline' : '') + '</div></div>';
   }).join('');
   list.querySelectorAll('.font-row').forEach(r => previewObserver.observe(r));
   scrollActiveIntoView();
@@ -2115,6 +2171,7 @@ $('btnPdf').addEventListener('click', guard(exportPDF, 'btnPdf'));
   try { saved = await idbGet('projekt'); } catch (e) { /* ignorieren */ }
   if (!saved) { try { saved = localStorage.getItem(LEGACY_KEY); } catch (e) { /* ignorieren */ } }
   try { if (saved) state = normalizeState(JSON.parse(saved)); } catch (e) { /* ignorieren */ }
+  await loadOfflineIndex();   // lokaler Schriftenordner zuerst, damit die Schriften sofort offline geladen werden
   renderPage(); renderSwatches();
   setSelection(state.fields.filter(selectable).slice(0, 1).map(e => e.id));
   updateFileInfo();

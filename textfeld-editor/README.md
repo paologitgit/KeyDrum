@@ -4,8 +4,11 @@ Eigenständiges HTML-Werkzeug zum Gestalten von Textfeldern mit freien Schriften
 und Export als SVG oder PDF.
 
 **Verwendung:** `textfeld-editor.html` im Browser öffnen (Doppelklick genügt).
-Für den Schriftenkatalog ist eine Internetverbindung nötig; eigene Schriften
-(TTF/OTF/WOFF) funktionieren auch offline.
+
+**Offline:** Liegt der Ordner `schriften/` neben `textfeld-editor.html`, stehen
+64 Schriftfamilien ohne Internet zur Verfügung (Lizenzen in `schriften/lizenzen/`).
+Mit Internet kommt der vollständige Fontsource-Katalog dazu. Den Ordner erzeugt
+`schriften-erstellen.py` (benötigt npm und fontTools); die Auswahl steht oben im Skript.
 
 - Schriften: Fontsource (alle Google Fonts und weitere Open-Source-Schriften)
 - Schriftliste mit Vorschau in der jeweiligen Schrift; mit ↑/↓ blättern, die Schrift wird sofort angewendet

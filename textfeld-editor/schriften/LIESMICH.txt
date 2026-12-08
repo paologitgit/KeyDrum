@@ -1,0 +1,5 @@
+Offline-Schriften für den Textfeld-Editor
+
+Dieser Ordner muss im selben Ordner wie textfeld-editor.html liegen.
+Alle Schriften stehen unter freien Lizenzen (meist SIL Open Font License); siehe Ordner „lizenzen“.
+Quelle: Fontsource (fontsource.org), lateinischer Zeichensatz (inkl. Umlaute und Sonderzeichen).
