@@ -22,6 +22,8 @@ for f in fonts:
                      styles=sorted({v.split('-')[1] for v in vs}), builtin=True))
 fontjs = ('window.TEXTFELD_BASE_FONTS = ' + json.dumps(base, ensure_ascii=False) + ';\n'
           'window.__baseFontData = [];\nfunction textfeldEditorFont(){ window.__baseFontData.push(arguments); }\n' + ''.join(data))
+import datetime
+src = src.replace('__VERSION__', datetime.date.today().strftime('%d.%m.%Y') + ' (mit Offline-Schriften)')
 out = src.replace('<!--LIB:OPENTYPE-->', '<script>' + ot + '</script>') \
          .replace('<!--LIB:JSPDF-->', '<script>' + jp + '</script>') \
          .replace('<!--LIB:BASEFONTS-->', '<script>' + fontjs + '</script>')

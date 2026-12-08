@@ -248,6 +248,7 @@
     <section>
       <h2>Schriften</h2>
       <p class="hint" id="catalogStatus">Schriftenkatalog wird geladen …</p>
+      <p class="hint">Version 08.12.2026 (mit Offline-Schriften)</p>
       <div class="btns" style="margin-top:6px">
         <button id="btnUpload">Eigene Schrift hochladen …</button>
         <input id="fileFont" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" multiple class="hidden">
@@ -1019,15 +1020,20 @@ function loadScript(src) {
   }
   return scriptCache[src];
 }
+let fontDir = 'schriften';
 async function loadOfflineIndex() {
-  try { await loadScript('schriften/index.js'); } catch (e) { return; }
-  folderFound = true;
+  if (folderFound) return;
+  // Der Ordner darf „schriften“, „Schriften“ oder „fonts“ heissen
+  for (const dir of ['schriften', 'Schriften', 'fonts', 'Fonts']) {
+    try { await loadScript(dir + '/index.js'); fontDir = dir; folderFound = true; break; } catch (e) { /* nächsten Namen versuchen */ }
+  }
+  if (!folderFound) return;
   for (const f of (window.TEXTFELD_OFFLINE_FONTS || [])) offlineIndex[f.id] = f;   // Ordner ergänzt die Basisschriften
 }
 const hasOffline = (font) => { const o = offlineIndex[font.id]; return !!o && o.variants.includes(font.weight + '-' + font.style); };
 async function offlineBuffer(id, w, st) {
   const k = id + ':' + w + ':' + st;
-  if (!offlineData[k]) await loadScript('schriften/' + id + '/' + id + '-' + w + '-' + st + '.js');
+  if (!offlineData[k]) await loadScript(fontDir + '/' + id + '/' + id + '-' + w + '-' + st + '.js');
   if (!offlineData[k]) throw new Error('Schriftdatei unvollständig');
   return base64ToBuf(offlineData[k]);
 }
@@ -1048,11 +1054,11 @@ async function loadCatalog() {
     // Offline-Schriften, die der Online-Katalog nicht kennt, trotzdem anbieten
     for (const o of offlineList) if (!catalog.some(c => c.id === o.id)) catalog.push(o);
     catalog.sort((a, b) => a.family.localeCompare(b.family));
-    $('catalogStatus').textContent = catalog.length + ' freie Schriften verfügbar, davon ' + nOff + ' auch offline' + (folderFound ? ' (Ordner „schriften“).' : ' (eingebaute Basisschriften).');
+    $('catalogStatus').textContent = catalog.length + ' freie Schriften verfügbar, davon ' + nOff + ' auch offline' + (folderFound ? ' (Ordner „' + fontDir + '“).' : ' (eingebaute Basisschriften; Ordner „schriften“ nicht gefunden).');
   } catch (e) {
     catalog = offlineList.sort((a, b) => a.family.localeCompare(b.family));
     $('catalogStatus').textContent = folderFound
-      ? 'Offline-Modus: ' + nOff + ' Schriften aus dem Ordner „schriften“ verfügbar.'
+      ? 'Offline-Modus: ' + nOff + ' Schriften aus dem Ordner „' + fontDir + '“ verfügbar.'
       : 'Offline-Modus: nur ' + nOff + ' eingebaute Basisschriften verfügbar. Für 64 Schriften legen Sie den Ordner „schriften“ in denselben Ordner wie diese Datei (ZIP-Datei vorher entpacken).';
   }
   addUploadsToCatalog();
