@@ -85,6 +85,10 @@
   .handle { fill: #fff; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
   .handle:hover { fill: var(--accent); }
   .handle.ew { cursor: ew-resize; } .handle.ns { cursor: ns-resize; }
+  .crop-ghost { opacity: .3; pointer-events: none; }
+  .crop-frame { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .crop-move { fill: transparent; cursor: grab; }
+  .crop-handle { fill: var(--accent); stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
   .placeholder { fill: #f1f3f5; }
   .placeholder-text { font: 3px system-ui, sans-serif; fill: #8a94a3; }
   .placeholder-text.err { fill: var(--danger); }
@@ -363,6 +367,11 @@
       <!-- Bild -->
       <section id="propsImage">
         <h2>Bild &amp; Filter</h2>
+        <div class="btnrow" style="display:flex;gap:6px;margin-bottom:8px">
+          <button id="btnCrop" type="button" style="flex:1">Zuschneiden</button>
+          <button id="btnCropReset" type="button" style="flex:1">Zuschnitt aufheben</button>
+        </div>
+        <p class="hint hidden" id="cropHint" style="margin-bottom:8px">Ziehen Sie an den eckigen Griffen, um den Ausschnitt festzulegen. Ziehen im Rahmen verschiebt das Bild darin. Mit «Fertig», Enter oder Klick neben das Bild beenden.</p>
         <label class="row one"><span>Filter</span>
           <select id="iMode">
             <option value="original">Original (Farbe)</option>
@@ -879,11 +888,13 @@ function adjustFn(F) {
   const b = (F.brightness || 0) * 2.55;
   return (v) => { v = cf * (v - 128) + 128 + b; v = v < 0 ? 0 : v > 255 ? 255 : v; return F.invert ? 255 - v : v; };
 }
-function drawToCanvas(im, pw, ph) {
+function cropOf(el) { return el.crop || { x: 0, y: 0, w: 1, h: 1 }; }
+function drawToCanvas(im, pw, ph, crop) {
   const c = document.createElement('canvas'); c.width = pw; c.height = ph;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(im, 0, 0, pw, ph);
+  const q = crop || { x: 0, y: 0, w: 1, h: 1 }, nw = im.naturalWidth, nh = im.naturalHeight;
+  ctx.drawImage(im, q.x * nw, q.y * nh, q.w * nw, q.h * nh, 0, 0, pw, ph);
   return { c, ctx, data: ctx.getImageData(0, 0, pw, ph) };
 }
 function rasterize(el, im, h) {
@@ -891,9 +902,9 @@ function rasterize(el, im, h) {
   const coarse = F.mode === 'threshold' || F.mode === 'dither';
   const dpi = coarse ? F.dpi : 200;
   let pw = Math.max(2, Math.round(el.w / 25.4 * dpi));
-  if (!coarse) pw = Math.min(pw, im.naturalWidth, 3000);
+  if (!coarse) pw = Math.min(pw, Math.max(2, Math.round(im.naturalWidth * cropOf(el).w)), 3000);
   const ph = Math.max(2, Math.round(pw * h / el.w));
-  const { c, ctx, data } = drawToCanvas(im, pw, ph);
+  const { c, ctx, data } = drawToCanvas(im, pw, ph, el.crop);
   const d = data.data;
   const ink = hexToRgb(resolveColor(F.ink)), light = hexToRgb(resolveColor(F.light));
   const paperHex = resolveColor(F.paper), paper = paperHex ? hexToRgb(paperHex) : null;
@@ -944,7 +955,7 @@ function halftone(el, im, h) {
   const F = el.filter; const adj = adjustFn(F);
   const cell = Math.max(0.2, F.cell);
   const pw = clamp(Math.ceil(el.w / cell * 3), 2, 2000), ph = clamp(Math.ceil(h / cell * 3), 2, 2000);
-  const { data } = drawToCanvas(im, pw, ph);
+  const { data } = drawToCanvas(im, pw, ph, el.crop);
   const d = data.data;
   const dark = (x, y) => {
     const px = clamp(Math.floor(x / el.w * pw), 0, pw - 1), py = clamp(Math.floor(y / h * ph), 0, ph - 1);
@@ -979,7 +990,7 @@ function processImage(el) {
   if (!im || !im.complete || !im.naturalWidth) return null;
   const h = elHeight(el);
   const F = el.filter;
-  const key = JSON.stringify([el.img, round(el.w, 1), round(h, 1), F, resolveColor(F.ink), resolveColor(F.light), resolveColor(F.paper)]);
+  const key = JSON.stringify([el.img, round(el.w, 1), round(h, 1), el.crop || null, F, resolveColor(F.ink), resolveColor(F.light), resolveColor(F.paper)]);
   const c = procCache[el.id];
   if (c && c.key === key) return c.res;
   const res = (F.mode === 'dots' || F.mode === 'lines') ? halftone(el, im, h) : rasterize(el, im, h);
@@ -992,7 +1003,7 @@ function processImage(el) {
    ========================================================================= */
 function elHeight(el) {
   if (el.type === 'text') return layoutField(el).height;
-  if (el.type === 'image') return el.h || el.w * el.natH / el.natW;
+  if (el.type === 'image') { const q = cropOf(el); return el.h || el.w * (el.natH * q.h) / (el.natW * q.w); }
   return el.h;
 }
 function bbox(el) { return { x: el.x, y: el.y, w: el.w, h: elHeight(el) }; }
@@ -1087,6 +1098,58 @@ function handlesSvg(el, h, k) {
   return out;
 }
 
+/* Zuschneiden */
+let cropId = null;
+function cropFrame(el, h) {   // Lage und Grösse des ganzen Originalbildes in mm
+  const q = cropOf(el), w = el.w / q.w, hh = h / q.h;
+  return { x: el.x - q.x * w, y: el.y - q.y * hh, w, h: hh };
+}
+function cropSvg(el, h, k) {
+  const s = (COARSE ? 18 : 10) / k, t = (COARSE ? 6 : 3.5) / k;
+  let out = '<rect class="crop-move" data-act="c-move" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
+  out += '<rect class="crop-frame" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
+  for (const a of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
+    const cx = el.x + (a.includes('w') ? 0 : a.includes('e') ? el.w : el.w / 2);
+    const cy = el.y + (a.includes('n') ? 0 : a.includes('s') ? h : h / 2);
+    const horiz = a === 'n' || a === 's', vert = a === 'e' || a === 'w';
+    const ww = vert ? t : s, hh = horiz ? t : s;
+    const x = cx - (a.includes('w') ? t : a.includes('e') ? ww - t : ww / 2);
+    const y = cy - (a.includes('n') ? t : a.includes('s') ? hh - t : hh / 2);
+    out += '<rect class="handle crop-handle" data-act="c-' + a + '" x="' + x + '" y="' + y + '" width="' + ww + '" height="' + hh + '" style="cursor:' + CURSORS[a] + '"/>';
+  }
+  return out;
+}
+function startCrop(id) {
+  const el = byId(id); if (!el || el.type !== 'image' || isLocked(el)) return;
+  if (selection.length !== 1 || selection[0] !== id) setSelection([id], id);
+  cropId = id; updateCropUi(); render();
+}
+function endCrop() { if (!cropId) return; cropId = null; updateCropUi(); render(); }
+function updateCropUi() {
+  const on = !!cropId;
+  $('btnCrop').textContent = on ? 'Fertig' : 'Zuschneiden';
+  $('btnCrop').classList.toggle('primary', on);
+  $('cropHint').classList.toggle('hidden', !on);
+}
+function cropDrag(o, act, dx, dy) {
+  const el = o.el, F = o.frame, q0 = o.crop;
+  const minW = Math.min(2, F.w), minH = Math.min(2, F.h);
+  if (act === 'c-move') {
+    const nx = clamp(q0.x - dx / F.w, 0, 1 - q0.w), ny = clamp(q0.y - dy / F.h, 0, 1 - q0.h);
+    el.crop = { x: nx, y: ny, w: q0.w, h: q0.h };
+    return;
+  }
+  let L = o.x, T = o.y, R = o.x + o.w, B = o.y + o.bh;
+  if (act.includes('w')) L = clamp(L + dx, F.x, R - minW);
+  if (act.includes('e')) R = clamp(R + dx, L + minW, F.x + F.w);
+  if (act.includes('n')) T = clamp(T + dy, F.y, B - minH);
+  if (act.includes('s')) B = clamp(B + dy, T + minH, F.y + F.h);
+  el.crop = { x: (L - F.x) / F.w, y: (T - F.y) / F.h, w: (R - L) / F.w, h: (B - T) / F.h };
+  if (el.crop.x < 1e-4 && el.crop.y < 1e-4 && el.crop.w > 0.9999 && el.crop.h > 0.9999) delete el.crop;
+  el.x = round(L, 2); el.y = round(T, 2); el.w = round(R - L, 2);
+  if (o.h) el.h = round(B - T, 2);
+}
+
 function render() {
   const p = state.page;
   const k = pxPerMm();
@@ -1114,6 +1177,10 @@ function render() {
       }
     } else if (el.type === 'image') {
       h = elHeight(el);
+      if (cropId === el.id) {
+        const Fr = cropFrame(el, h), im = imageEl(el.img);
+        if (im) html += '<image class="crop-ghost" x="' + Fr.x + '" y="' + Fr.y + '" width="' + Fr.w + '" height="' + Fr.h + '" preserveAspectRatio="none" href="' + im.src + '"/>';
+      }
       const res = processImage(el);
       if (res) html += imageSvg(el, h, res, false);
       else html += '<rect class="placeholder" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
@@ -1123,7 +1190,8 @@ function render() {
     const isSel = selection.includes(el.id);
     if (guides && !isSel) html += '<rect class="el-frame" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
     if (!locked) html += '<rect class="el-hit" data-act="move" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
-    if (isSel) {
+    if (cropId === el.id) html += cropSvg(el, h, k);
+    else if (isSel) {
       html += '<rect class="el-sel" x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + h + '"/>';
       if (selection.length === 1) html += handlesSvg(el, h, k);
     }
@@ -1146,6 +1214,7 @@ paper.addEventListener('pointerdown', (evt) => {
   let g = evt.target.closest('g[data-id]');
   if (g && g.dataset.locked) g = null;
   const p = toMm(evt);
+  if (cropId && (!g || g.dataset.id !== cropId)) { endCrop(); if (!g) { setSelection([]); return; } }
   const onHandle = g && evt.target.classList.contains('handle');
   const additive = !onHandle && (evt.shiftKey || evt.ctrlKey || evt.metaKey);
   if (!g) {
@@ -1165,7 +1234,8 @@ paper.addEventListener('pointerdown', (evt) => {
   else if (primaryId !== id) { primaryId = id; renderProps(); renderElList(); renderFontList(); }
   const act = evt.target.dataset.act; if (!act) return;
   drag = { act, start: p, moved: false, pendingToggle, orig: selEls().map(el => ({ el, x: el.x, y: el.y, w: el.w, h: el.h, bh: elHeight(el), size: el.size, boxH: el.boxH,
-    th: el.type === 'text' ? (layoutField(el).textHeight || 0) : 0 })) };
+    th: el.type === 'text' ? (layoutField(el).textHeight || 0) : 0,
+    crop: el.type === 'image' ? Object.assign({}, cropOf(el)) : null, frame: el.type === 'image' ? cropFrame(el, elHeight(el)) : null })) };
   paper.setPointerCapture(evt.pointerId);
   evt.preventDefault();
 });
@@ -1192,6 +1262,7 @@ paper.addEventListener('pointermove', (evt) => {
       const [mx, my] = evt.shiftKey ? (Math.abs(dx) > Math.abs(dy) ? [dx, 0] : [0, dy]) : [dx, dy];
       el.x = round(o.x + mx, 1); el.y = round(o.y + my, 1);
     }
+    else if (drag.act.startsWith('c-')) { if (el.id === cropId) cropDrag(o, drag.act, dx, dy); }
     else resizeEl(o, drag.act, dx, dy, evt.shiftKey);
   }
   render(); syncGeometryInputs();
@@ -1258,7 +1329,20 @@ document.addEventListener('keydown', (evt) => {
     evt.preventDefault(); changed(); syncGeometryInputs();
   } else if (evt.key === 'Delete' || evt.key === 'Backspace') {
     evt.preventDefault(); deleteSel();
-  } else if (evt.key === 'Escape') setSelection([]);
+  } else if (evt.key === 'Escape' || (evt.key === 'Enter' && cropId)) { evt.preventDefault(); if (cropId) endCrop(); else setSelection([]); }
+});
+paper.addEventListener('dblclick', (evt) => {
+  const g = evt.target.closest('g[data-id]'); if (!g || g.dataset.locked) return;
+  const el = byId(g.dataset.id);
+  if (el && el.type === 'image') { if (cropId === el.id) endCrop(); else startCrop(el.id); }
+});
+$('btnCrop').addEventListener('click', () => { if (cropId) endCrop(); else if (primaryId) startCrop(primaryId); });
+$('btnCropReset').addEventListener('click', () => {
+  const el = byId(primaryId); if (!el || el.type !== 'image' || !el.crop) return;
+  const h = elHeight(el), Fr = cropFrame(el, h);
+  el.x = round(Fr.x, 2); el.y = round(Fr.y, 2); el.w = round(Fr.w, 2);
+  if (el.h) el.h = round(Fr.h, 2);
+  delete el.crop; changed(); syncGeometryInputs();
 });
 
 /* =========================================================================
@@ -1266,6 +1350,7 @@ document.addEventListener('keydown', (evt) => {
    ========================================================================= */
 function setSelection(ids, prim) {
   selection = ids.filter(id => selectable(byId(id)));
+  if (cropId && !(selection.length === 1 && selection[0] === cropId)) { cropId = null; updateCropUi(); }
   primaryId = prim && selection.includes(prim) ? prim : (selection[selection.length - 1] || null);
   if (primaryId) activeLayer = byId(primaryId).layer;
   renderElList(); renderProps(); renderFontList(); render();

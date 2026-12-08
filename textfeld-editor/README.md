@@ -6,7 +6,7 @@ und Export als SVG oder PDF.
 **Verwendung:** `textfeld-editor.html` im Browser öffnen (Doppelklick genügt).
 
 **Offline:** Sechs Basisschriften (Andika, Atkinson Hyperlegible, Source Sans 3, Lora, Playfair Display, Caveat) sind in die HTML-Datei eingebaut und funktionieren immer. Liegt zusätzlich der Ordner `schriften/` neben `textfeld-editor.html`, stehen
-64 Schriftfamilien ohne Internet zur Verfügung (Lizenzen in `schriften/lizenzen/`).
+348 Schriftfamilien ohne Internet zur Verfügung (Lizenzen in `schriften/lizenzen/`).
 Mit Internet kommt der vollständige Fontsource-Katalog dazu. Den Ordner erzeugt
 `schriften-erstellen.py` (benötigt npm und fontTools); die Auswahl steht oben im Skript.
 
@@ -14,6 +14,7 @@ Mit Internet kommt der vollständige Fontsource-Katalog dazu. Den Ordner erzeugt
 - Schriftliste mit Vorschau in der jeweiligen Schrift; mit ↑/↓ blättern, die Schrift wird sofort angewendet
 - Pro Textfeld: Schrift, Schnitt, Grösse (pt), Zeilenabstand, Laufweite, Ausrichtung, Farbe, Position, Breite
 - Bilder mit Filtern: Graustufen, Duplex, Strich, Dithering, Punkt- und Linienraster (Raster als Vektoren)
+- Bilder zuschneiden (Knopf «Zuschneiden» oder Doppelklick): Ausschnitt mit Griffen festlegen, Bild im Rahmen verschieben, Zuschnitt jederzeit aufhebbar
 - Farbflächen mit Füllung, Kontur, Eckenradius und Deckkraft
 - Farbfelder (Projektpalette); verknüpfte Elemente ändern sich mit
 - Ebenen (ein-/ausblenden, sperren, umbenennen, Reihenfolge) und gesperrte Elemente
