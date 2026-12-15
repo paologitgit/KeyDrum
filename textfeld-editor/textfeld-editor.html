@@ -89,6 +89,11 @@
   .crop-frame { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
   .crop-move { fill: transparent; cursor: grab; }
   .crop-handle { fill: var(--accent); stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .rotrow { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: end; margin-bottom: 8px; }
+  .rotrow label span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .rotrow input { width: 100%; }
+  .rot-line { stroke: var(--accent); vector-effect: non-scaling-stroke; pointer-events: none; }
+  .rot-handle { cursor: grab; fill: var(--accent); }
   .placeholder { fill: #f1f3f5; }
   .placeholder-text { font: 3px system-ui, sans-serif; fill: #8a94a3; }
   .placeholder-text.err { fill: var(--danger); }
@@ -138,8 +143,33 @@
   .chip:hover { background-image: none; transform: scale(1.08); }
   .chip.on { outline: 2px solid var(--accent); outline-offset: 1px; }
   .chip.none { background: linear-gradient(135deg, #fff 45%, var(--danger) 45%, var(--danger) 55%, #fff 55%) !important; }
-  #swatchGrid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  #swatchGrid .chip { width: 28px; height: 28px; }
+  .pal { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px 8px; margin-bottom: 6px; cursor: pointer; }
+  .pal.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .pal-name { font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+  .pal-chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 26px; }
+  .pal-chips .chip { width: 26px; height: 26px; }
+  .pal-empty { font-size: 11px; color: var(--muted); align-self: center; }
+  .palgen { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 6px; }
+  .cc-pal { display: inline-flex; gap: 4px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--line); }
+  .cc-pal:last-child { border-right: 0; }
+  .cbtn { display: flex; align-items: center; gap: 7px; width: 100%; padding: 4px 8px 4px 4px; text-align: left; }
+  .cbtn-chip { width: 24px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,.2); flex: none; }
+  .cbtn-chip.none { background: linear-gradient(135deg, #fff 45%, var(--danger) 45%, var(--danger) 55%, #fff 55%) !important; }
+  .cbtn .cbtn-more { margin-left: auto; color: var(--accent); font-size: 12px; }
+  .cc + .cc { margin-top: 6px; }
+  /* Farbwähler */
+  .cpop { position: fixed; z-index: 30; width: 260px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 10px; }
+  .cp-sv { position: relative; height: 150px; border-radius: 6px; cursor: crosshair; touch-action: none; }
+  .cp-knob { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5); pointer-events: none; }
+  .cp-hue { -webkit-appearance: none; appearance: none; height: 14px; border-radius: 7px; margin: 10px 0 8px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  .cp-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid #555; }
+  .cp-hue::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #555; }
+  .cp-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .cp-prev { height: 30px; border-radius: 6px; border: 1px solid rgba(0,0,0,.2); }
+  .cp-rgb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+  .cp-rgb label span { text-align: center; }
+  .cp-rgb input { text-align: center; padding: 4px 2px; }
+  #cpRecent { min-height: 22px; margin-bottom: 8px; }
   .sub { font-size: 11px; font-weight: 600; color: var(--text); margin: 10px 0 6px; }
   .slider { display: grid; grid-template-columns: 1fr 44px; gap: 6px; align-items: center; }
   .slider output { font-size: 11px; text-align: right; color: var(--muted); }
@@ -236,23 +266,36 @@
     </section>
 
     <section>
-      <h2>Farbfelder</h2>
-      <div id="swatchGrid"></div>
+      <h2>Farbpaletten</h2>
+      <div id="palList"></div>
+      <div class="sub">Gewähltes Farbfeld</div>
       <div class="row">
-        <label><span>Farbe</span><input type="color" id="swColor"></label>
+        <label><span>Farbe</span><button type="button" id="swColorBtn" class="cbtn"><span class="cbtn-chip" id="swColorChip"></span><span id="swColorHex"></span></button></label>
         <label><span>Name</span><input type="text" id="swName" autocapitalize="none" autocorrect="off" placeholder="z. B. Akzent"></label>
       </div>
       <div class="btns">
-        <button id="swAdd">+ Neues Farbfeld</button>
-        <button id="swDel" class="danger">Löschen</button>
+        <button id="swAdd">+ Farbfeld</button>
+        <button id="swDel" class="danger">Farbfeld löschen</button>
       </div>
-      <p class="hint">Klicken Sie ein Farbfeld an, um es zu bearbeiten. Elemente, die ein Farbfeld verwenden, passen sich automatisch an, wenn Sie dessen Farbe ändern.</p>
+      <div class="sub">Gewählte Palette</div>
+      <label class="row one"><span>Name der Palette</span><input type="text" id="palName" autocapitalize="none" autocorrect="off"></label>
+      <div class="btns">
+        <button id="palAdd">+ Leere Palette</button>
+        <button id="palLib" title="Palette im Browser merken, damit Sie sie in anderen Projekten wieder verwenden können">In Bibliothek merken</button>
+        <button id="palDel" class="danger">Palette löschen</button>
+      </div>
+      <div class="sub">Palette erzeugen</div>
+      <div class="palgen">
+        <select id="palGen"></select>
+        <button id="palGenGo" class="primary">Erzeugen</button>
+      </div>
+      <p class="hint">Farbharmonien gehen vom gewählten Farbfeld aus. «Farben aus Bild» verwendet das ausgewählte Bild. Elemente, die ein Farbfeld verwenden, passen sich automatisch an, wenn Sie dessen Farbe ändern.</p>
     </section>
 
     <section>
       <h2>Schriften</h2>
       <p class="hint" id="catalogStatus">Schriftenkatalog wird geladen …</p>
-      <p class="hint">Version 08.12.2026 (mit Offline-Schriften)</p>
+      <p class="hint">Version 15.12.2026 (mit Offline-Schriften)</p>
       <div class="btns" style="margin-top:6px">
         <button id="btnUpload">Eigene Schrift hochladen …</button>
         <input id="fileFont" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" multiple class="hidden">
@@ -299,13 +342,19 @@
           <label><span>Breite</span><input type="number" id="pW" min="2" step="0.5" title="Gilt für alle ausgewählten Elemente"></label>
           <label><span>Höhe</span><input type="number" id="pH" min="1" step="0.5"></label>
         </div>
+        <div class="rotrow">
+          <label><span>Drehung (°)</span><input type="number" id="pRot" step="1" min="-180" max="360"></label>
+          <button id="rotL" title="90° gegen den Uhrzeigersinn">⟲ 90°</button>
+          <button id="rotR" title="90° im Uhrzeigersinn">⟳ 90°</button>
+          <button id="rot0" title="Drehung aufheben">0°</button>
+        </div>
         <label class="row one"><span>Ebene</span><select id="pLayer"></select></label>
         <div class="btns">
           <button id="sameW" title="Alle ausgewählten Elemente erhalten die Breite des zuletzt angeklickten">Gleiche Breite</button>
           <button id="autoH" class="hidden"></button>
           <button id="fullW" title="Breite des Satzspiegels (von Rand zu Rand)">Satzspiegelbreite</button>
         </div>
-        <p class="hint">Verschieben: Maus oder Pfeiltasten (1 mm, mit Umschalt 10 mm). Grösse ändern: an den runden Punkten ziehen. Eckpunkte skalieren proportional (bei Text inkl. Schriftgrösse), die Punkte an den Seiten ändern nur die Breite bzw. nur die Höhe. Mit gedrückter Umschalttaste: Farbflächen proportional skalieren, Elemente nur waagrecht oder senkrecht verschieben.</p>
+        <p class="hint">Verschieben: Maus oder Pfeiltasten (1 mm, mit Umschalt 10 mm). Grösse ändern: an den runden Punkten ziehen. Eckpunkte skalieren proportional (bei Text inkl. Schriftgrösse), die Punkte an den Seiten ändern nur die Breite bzw. nur die Höhe. Drehen: am Punkt über dem Element ziehen (mit Umschalt in 15°-Schritten) oder einen Winkel eingeben. Mit gedrückter Umschalttaste: Farbflächen proportional skalieren, Elemente nur waagrecht oder senkrecht verschieben.</p>
       </section>
 
       <!-- Text -->
@@ -427,6 +476,26 @@
   <div class="pp-stage"><div id="ppPage"></div></div>
 </div>
 <div id="printArea"></div>
+<div id="colorPop" class="cpop hidden" role="dialog" aria-label="Farbe wählen">
+  <div class="cp-sv" id="cpSV"><div class="cp-knob" id="cpKnob"></div></div>
+  <input type="range" id="cpHue" class="cp-hue" min="0" max="360" step="1">
+  <div class="cp-row">
+    <div class="cp-prev" id="cpPrev"></div>
+    <input type="text" id="cpHex" maxlength="7" autocapitalize="none" autocorrect="off" spellcheck="false" title="Hex-Wert, z. B. #2563EB">
+    <button id="cpDrop" title="Farbe vom Bildschirm aufnehmen">Pipette</button>
+  </div>
+  <div class="cp-rgb">
+    <label><span>R</span><input type="number" id="cpR" min="0" max="255"></label>
+    <label><span>G</span><input type="number" id="cpG" min="0" max="255"></label>
+    <label><span>B</span><input type="number" id="cpB" min="0" max="255"></label>
+  </div>
+  <span class="lbl">Zuletzt verwendet</span>
+  <div class="cc" id="cpRecent"></div>
+  <div class="btns" style="margin:0">
+    <button id="cpSave" title="Farbe als Farbfeld in die gewählte Palette aufnehmen und verknüpfen">Als Farbfeld sichern</button>
+    <button id="cpClose" class="primary">Fertig</button>
+  </div>
+</div>
 <div id="saveDialog" class="hidden" role="dialog" aria-label="Datei sichern">
   <div class="sd-box">
     <h3>Datei ist bereit</h3>
@@ -932,11 +1001,12 @@ const DEFAULT_SWATCHES = [
   ['Gelb', '#f2c94c'], ['Hellgelb', '#fff4c2'], ['Orange', '#e07b39'], ['Violett', '#7c3aed'],
 ];
 function defaultState() {
-  const swatches = DEFAULT_SWATCHES.map(([name, color], i) => ({ id: 's' + i, name, color }));
+  const swatches = DEFAULT_SWATCHES.map(([name, color], i) => ({ id: 's' + i, name, color, pal: 'p0' }));
   return {
     version: 2,
     page: { format: 'A4', orient: 'portrait', w: 210, h: 297, margin: 20, bg: '#ffffff', bgExport: false },
     swatches,
+    palettes: [{ id: 'p0', name: 'Standard' }],
     layers: [{ id: 'L1', name: 'Ebene 1', visible: true, locked: false }],
     fields: [
       { id: uid(), type: 'text', text: 'Überschrift', font: { source: 'fontsource', id: 'playfair-display', family: 'Playfair Display', weight: 700, style: 'normal' },
@@ -955,11 +1025,14 @@ function normalizeState(obj) {
     version: 2,
     page: Object.assign(d.page, obj.page || {}),
     swatches: Array.isArray(obj.swatches) ? obj.swatches : d.swatches,
+    palettes: Array.isArray(obj.palettes) && obj.palettes.length ? obj.palettes : [{ id: 'p0', name: 'Standard' }],
     layers: Array.isArray(obj.layers) && obj.layers.length ? obj.layers : d.layers,
     fields: Array.isArray(obj.fields) ? obj.fields : [],
     uploads: obj.uploads || {},
     images: obj.images || {},
   };
+  const pids = new Set(s.palettes.map(q => q.id));
+  for (const sw of s.swatches) if (!pids.has(sw.pal)) sw.pal = s.palettes[0].id;
   const ids = new Set(s.layers.map(l => l.id));
   for (const el of s.fields) {
     if (!el.type) el.type = 'text';
@@ -973,6 +1046,7 @@ let state = defaultState();
 let selection = [];          // ausgewählte IDs
 let primaryId = null;        // zuletzt angeklicktes Element (bestimmt die Eigenschaftsanzeige)
 let activeSwatch = null;
+let activePalette = null;
 let activeLayer = null;
 
 const byId = (id) => state.fields.find(e => e.id === id) || null;
@@ -1430,7 +1504,26 @@ function elHeight(el) {
   if (el.type === 'image') { const q = cropOf(el); return el.h || el.w * (el.natH * q.h) / (el.natW * q.w); }
   return el.h;
 }
-function bbox(el) { return { x: el.x, y: el.y, w: el.w, h: elHeight(el) }; }
+function rotOf(el) { return ((el.rot || 0) % 360 + 360) % 360; }
+// Punkt (lokal, ungedreht) -> Seitenkoordinaten, Drehung um die Feldmitte
+function rotPoint(x, y, w, h, r, px, py) {
+  if (!r) return { x: px, y: py };
+  const a = r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), cx = x + w / 2, cy = y + h / 2;
+  return { x: cx + (px - cx) * c - (py - cy) * s, y: cy + (px - cx) * s + (py - cy) * c };
+}
+function rotAttr(el, h) {
+  const r = rotOf(el); if (!r) return '';
+  return ' transform="rotate(' + round(r, 3) + ' ' + round(el.x + el.w / 2, 3) + ' ' + round(el.y + h / 2, 3) + ')"';
+}
+// Umgebendes Rechteck (bei gedrehten Elementen das sichtbare, achsparallele)
+function bbox(el) {
+  const h = elHeight(el), r = rotOf(el);
+  if (!r) return { x: el.x, y: el.y, w: el.w, h };
+  const pts = [[el.x, el.y], [el.x + el.w, el.y], [el.x, el.y + h], [el.x + el.w, el.y + h]].map(([px, py]) => rotPoint(el.x, el.y, el.w, h, r, px, py));
+  const xs = pts.map(q => q.x), ys = pts.map(q => q.y);
+  const x1 = Math.min(...xs), y1 = Math.min(...ys);
+  return { x: x1, y: y1, w: Math.max(...xs) - x1, h: Math.max(...ys) - y1 };
+}
 function unionBox(els) {
   const bs = els.map(bbox);
   const x1 = Math.min(...bs.map(b => b.x)), y1 = Math.min(...bs.map(b => b.y));
@@ -1447,27 +1540,27 @@ function alignSel(kind) {
   const els = selEls(); if (!els.length) return;
   const T = alignTargetBox();
   for (const el of els) {
-    const h = elHeight(el);
-    if (kind === 'left') el.x = T.x;
-    else if (kind === 'hcenter') el.x = T.x + (T.w - el.w) / 2;
-    else if (kind === 'right') el.x = T.x + T.w - el.w;
-    else if (kind === 'top') el.y = T.y;
-    else if (kind === 'vcenter') el.y = T.y + (T.h - h) / 2;
-    else if (kind === 'bottom') el.y = T.y + T.h - h;
+    const b = bbox(el);
+    if (kind === 'left') el.x += T.x - b.x;
+    else if (kind === 'hcenter') el.x += T.x + (T.w - b.w) / 2 - b.x;
+    else if (kind === 'right') el.x += T.x + T.w - b.w - b.x;
+    else if (kind === 'top') el.y += T.y - b.y;
+    else if (kind === 'vcenter') el.y += T.y + (T.h - b.h) / 2 - b.y;
+    else if (kind === 'bottom') el.y += T.y + T.h - b.h - b.y;
     el.x = round(el.x, 2); el.y = round(el.y, 2);
   }
   changed(); syncGeometryInputs();
 }
 function distribute(axis) {
   const els = selEls(); if (els.length < 3) { toast('Zum Verteilen wählen Sie bitte mindestens drei Elemente aus.'); return; }
-  const pos = axis === 'h' ? 'x' : 'y';
-  const size = (el) => axis === 'h' ? el.w : elHeight(el);
-  els.sort((a, b) => a[pos] - b[pos]);
-  const first = els[0], last = els[els.length - 1];
-  const span = last[pos] + size(last) - first[pos];
-  const gap = (span - els.reduce((s, el) => s + size(el), 0)) / (els.length - 1);
+  const pos = axis === 'h' ? 'x' : 'y', dim = axis === 'h' ? 'w' : 'h';
+  const B = new Map(els.map(el => [el, bbox(el)]));
+  els.sort((a, b) => B.get(a)[pos] - B.get(b)[pos]);
+  const first = B.get(els[0]), last = B.get(els[els.length - 1]);
+  const span = last[pos] + last[dim] - first[pos];
+  const gap = (span - els.reduce((s, el) => s + B.get(el)[dim], 0)) / (els.length - 1);
   let cur = first[pos];
-  for (const el of els) { el[pos] = round(cur, 2); cur += size(el) + gap; }
+  for (const el of els) { el[pos] = round(el[pos] + cur - B.get(el)[pos], 2); cur += B.get(el)[dim] + gap; }
   changed(); syncGeometryInputs();
 }
 
@@ -1519,6 +1612,10 @@ function handlesSvg(el, h, k) {
     const cy = el.y + (a.includes('n') ? 0 : a.includes('s') ? h : h / 2);
     out += '<circle class="handle" data-act="' + a + '" cx="' + cx + '" cy="' + cy + '" r="' + r + '" style="cursor:' + CURSORS[a] + '"/>';
   }
+  // Drehgriff über der oberen Mitte
+  const rx = el.x + el.w / 2, ry = el.y - (COARSE ? 34 : 22) / k;
+  out += '<line class="rot-line" x1="' + rx + '" y1="' + el.y + '" x2="' + rx + '" y2="' + ry + '"/>';
+  out += '<circle class="handle rot-handle" data-act="rot" cx="' + rx + '" cy="' + ry + '" r="' + r + '"><title>Drehen (mit Umschalt in 15°-Schritten)</title></circle>';
   return out;
 }
 
@@ -1589,7 +1686,7 @@ function render() {
     if (isHidden(el)) continue;
     const locked = isLocked(el);
     let h;
-    html += '<g data-id="' + el.id + '"' + (locked ? ' data-locked="1"' : '') + '>';
+    html += '<g data-id="' + el.id + '"' + (locked ? ' data-locked="1"' : '') + rotAttr(el, elHeight(el)) + '>';
     if (el.type === 'text') {
       const lay = layoutField(el); h = lay.height;
       if (lay.status === 'ready') {
@@ -1659,6 +1756,7 @@ paper.addEventListener('pointerdown', (evt) => {
   const act = evt.target.dataset.act; if (!act) return;
   drag = { act, start: p, moved: false, pendingToggle, orig: selEls().map(el => ({ el, x: el.x, y: el.y, w: el.w, h: el.h, bh: elHeight(el), size: el.size, boxH: el.boxH,
     th: el.type === 'text' ? (layoutField(el).textHeight || 0) : 0,
+    rot: rotOf(el), cx: el.x + el.w / 2, cy: el.y + elHeight(el) / 2,
     crop: el.type === 'image' ? Object.assign({}, cropOf(el)) : null, frame: el.type === 'image' ? cropFrame(el, elHeight(el)) : null })) };
   paper.setPointerCapture(evt.pointerId);
   evt.preventDefault();
@@ -1686,11 +1784,31 @@ paper.addEventListener('pointermove', (evt) => {
       const [mx, my] = evt.shiftKey ? (Math.abs(dx) > Math.abs(dy) ? [dx, 0] : [0, dy]) : [dx, dy];
       el.x = round(o.x + mx, 1); el.y = round(o.y + my, 1);
     }
-    else if (drag.act.startsWith('c-')) { if (el.id === cropId) cropDrag(o, drag.act, dx, dy); }
-    else resizeEl(o, drag.act, dx, dy, evt.shiftKey);
+    else if (drag.act === 'rot') {
+      let a = Math.atan2(p.y - o.cy, p.x - o.cx) * 180 / Math.PI + 90;
+      a = evt.shiftKey ? Math.round(a / 15) * 15 : Math.round(a * 10) / 10;
+      el.rot = ((a % 360) + 360) % 360; if (el.rot > 180) el.rot -= 360;
+      if (Math.abs(el.rot) < 0.05) delete el.rot;
+    }
+    else {
+      // Verschiebung ins (ungedrehte) Koordinatensystem des Elements umrechnen
+      const ar = -o.rot * Math.PI / 180, lx = dx * Math.cos(ar) - dy * Math.sin(ar), ly = dx * Math.sin(ar) + dy * Math.cos(ar);
+      if (drag.act.startsWith('c-')) { if (el.id === cropId) cropDrag(o, drag.act, lx, ly); }
+      else resizeEl(o, drag.act, lx, ly, evt.shiftKey);
+      if (o.rot && drag.act !== 'c-move') keepAnchor(o, drag.act.replace('c-', ''));
+    }
   }
   render(); syncGeometryInputs();
 });
+// Nach dem Ändern der Grösse eines gedrehten Elements: gegenüberliegende Seite/Ecke bleibt an ihrem Platz
+function keepAnchor(o, act) {
+  const el = o.el;
+  const ax = act.includes('w') ? 1 : 0, ay = act.includes('n') ? 1 : 0;
+  const before = rotPoint(o.x, o.y, o.w, o.bh, o.rot, o.x + ax * o.w, o.y + ay * o.bh);
+  const h = elHeight(el);
+  const after = rotPoint(el.x, el.y, el.w, h, o.rot, el.x + ax * el.w, el.y + ay * h);
+  el.x = round(el.x + before.x - after.x, 2); el.y = round(el.y + before.y - after.y, 2);
+}
 function resizeEl(o, act, dx, dy, shift) {
   const el = o.el;
   let L = o.x, T = o.y, R = o.x + o.w, B = o.y + o.bh;
@@ -1883,53 +2001,290 @@ $('layDown').addEventListener('click', () => moveLayerOrder(-1));
 /* =========================================================================
    Farbsteuerung (Farbwähler + Farbfelder)
    ========================================================================= */
+function colorLabel(value) {
+  if (!value) return 'Keine';
+  if (value[0] === '@') { const sw = state.swatches.find(x => x.id === value.slice(1)); return sw ? (sw.name || sw.color.toUpperCase()) : '–'; }
+  return value.toUpperCase();
+}
 function colorCtl(hostId, value, onPick, allowNone) {
   const host = $(hostId);
-  const hex = resolveColor(value) || '#ffffff';
-  let h = '<div class="cc"><input type="color" value="' + hex + '" title="Eigene Farbe">';
+  const hex = resolveColor(value);
+  let h = '<div class="cc"><button type="button" class="cbtn" title="Beliebige Farbe wählen"><span class="cbtn-chip' + (hex ? '' : ' none') + '" style="background:' + (hex || '#fff') + '"></span><span>' + esc(colorLabel(value)) + '</span><span class="cbtn-more">Farbe wählen …</span></button></div><div class="cc">';
   if (allowNone) h += '<button class="chip none' + (!value ? ' on' : '') + '" data-c="" title="Keine / transparent"></button>';
-  for (const s of state.swatches) h += '<button class="chip' + (value === '@' + s.id ? ' on' : '') + '" data-c="@' + s.id + '" style="background:' + s.color + '" title="' + esc(s.name || s.color) + '"></button>';
+  for (const pal of state.palettes) {
+    const sws = state.swatches.filter(x => x.pal === pal.id); if (!sws.length) continue;
+    h += '<span class="cc-pal" title="' + esc(pal.name) + '">';
+    for (const sw of sws) h += '<button class="chip' + (value === '@' + sw.id ? ' on' : '') + '" data-c="@' + sw.id + '" style="background:' + sw.color + '" title="' + esc((sw.name || sw.color) + ' – ' + pal.name) + '"></button>';
+    h += '</span>';
+  }
   host.innerHTML = h + '</div>';
-  host.querySelector('input').oninput = (e) => onPick(e.target.value, false);
+  host.querySelector('.cbtn').onclick = (e) => openColorPop(e.currentTarget, hex || '#ffffff', (c) => onPick(c, false));
   host.querySelectorAll('.chip').forEach(b => b.onclick = () => onPick(b.dataset.c, true));
 }
-function renderSwatches() {
-  const g = $('swatchGrid');
-  g.innerHTML = state.swatches.map(s => '<button class="chip' + (s.id === activeSwatch ? ' on' : '') + '" data-id="' + s.id + '" style="background:' + s.color + '" title="' + esc(s.name || s.color) + '"></button>').join('');
-  const s = state.swatches.find(x => x.id === activeSwatch);
-  $('swDel').disabled = !s;
-  $('swName').disabled = !s;
-  if (s) { $('swColor').value = s.color; if (document.activeElement !== $('swName')) $('swName').value = s.name || ''; }
-  else $('swName').value = '';
+
+/* Eigener Farbwähler (Farbton, Sättigung/Helligkeit, Hex, RGB, Pipette, zuletzt verwendet) */
+const cpop = { open: false, cb: null, h: 0, s: 0, v: 0, hex: '#000000', start: null };
+function hexToHsv(hex) {
+  const [r, g, b] = hexToRgb(hex).map(v => v / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0, v: mx };
 }
-$('swatchGrid').addEventListener('click', (e) => {
-  const b = e.target.closest('.chip'); if (!b) return;
-  activeSwatch = b.dataset.id; renderSwatches();
-});
-$('swColor').addEventListener('input', () => {
-  const s = state.swatches.find(x => x.id === activeSwatch); if (!s) return;
-  s.color = $('swColor').value; renderSwatches(); renderProps(); changed();
-});
-$('swName').addEventListener('input', () => {
-  const s = state.swatches.find(x => x.id === activeSwatch); if (!s) return;
-  s.name = $('swName').value; changed(false);
-});
-$('swAdd').addEventListener('click', () => {
-  const s = { id: 's' + Math.random().toString(36).slice(2, 8), name: '', color: $('swColor').value };
-  state.swatches.push(s); activeSwatch = s.id; renderSwatches(); renderProps(); changed(false);
-  $('swName').focus();
-});
-$('swDel').addEventListener('click', () => {
-  const s = state.swatches.find(x => x.id === activeSwatch); if (!s) return;
-  const ref = '@' + s.id;
-  // Elemente, die das Farbfeld verwenden, behalten die Farbe als feste Farbe
-  const fix = (o, k) => { if (o[k] === ref) o[k] = s.color; };
+function hsvToHex(h, s, v) {
+  const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function normHex(t) {
+  t = (t || '').trim().replace(/^#/, '');
+  if (/^[0-9a-f]{3}$/i.test(t)) t = t.split('').map(c => c + c).join('');
+  return /^[0-9a-f]{6}$/i.test(t) ? '#' + t.toLowerCase() : null;
+}
+function recentColors() { try { return JSON.parse(localStorage.getItem('textfeld-editor-farben') || '[]'); } catch (e) { return []; } }
+function rememberColor(hex) {
+  const list = [hex].concat(recentColors().filter(c => c !== hex)).slice(0, 12);
+  try { localStorage.setItem('textfeld-editor-farben', JSON.stringify(list)); } catch (e) {}
+}
+function cpRender(skip) {
+  const hue = hsvToHex(cpop.h, 1, 1);
+  $('cpSV').style.background = 'linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, ' + hue + ')';
+  $('cpKnob').style.left = (cpop.s * 100) + '%'; $('cpKnob').style.top = ((1 - cpop.v) * 100) + '%';
+  $('cpPrev').style.background = cpop.hex;
+  if (skip !== 'hue') $('cpHue').value = Math.round(cpop.h);
+  if (skip !== 'hex') $('cpHex').value = cpop.hex.toUpperCase();
+  if (skip !== 'rgb') { const [r, g, b] = hexToRgb(cpop.hex); $('cpR').value = r; $('cpG').value = g; $('cpB').value = b; }
+}
+function cpSet(hex, skip, fromHsv) {
+  cpop.hex = hex;
+  if (!fromHsv) { const q = hexToHsv(hex); if (q.v > 0 && q.s > 0) cpop.h = q.h; cpop.s = q.s; cpop.v = q.v; }
+  cpRender(skip);
+  if (cpop.cb) cpop.cb(hex);
+}
+function openColorPop(anchor, hex, cb) {
+  const pop = $('colorPop');
+  cpop.open = true; cpop.cb = null; cpop.start = hex;
+  cpSet(hex); cpop.cb = cb;
+  $('cpRecent').innerHTML = recentColors().map(c => '<button class="chip" data-c="' + c + '" style="background:' + c + '" title="' + c.toUpperCase() + '"></button>').join('') || '<span class="pal-empty">–</span>';
+  $('cpDrop').classList.toggle('hidden', !window.EyeDropper);
+  pop.classList.remove('hidden');
+  const r = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let x = r.left, y = r.bottom + 6;
+  if (x + pw > innerWidth - 8) x = innerWidth - pw - 8;
+  if (y + ph > innerHeight - 8) y = Math.max(8, r.top - ph - 6);
+  pop.style.left = Math.max(8, x) + 'px'; pop.style.top = y + 'px';
+}
+function closeColorPop() {
+  if (!cpop.open) return;
+  cpop.open = false; $('colorPop').classList.add('hidden');
+  if (cpop.hex !== cpop.start) rememberColor(cpop.hex);
+  cpop.cb = null;
+}
+(function () {
+  const sv = $('cpSV');
+  const pick = (evt) => {
+    const r = sv.getBoundingClientRect();
+    cpop.s = clamp((evt.clientX - r.left) / r.width, 0, 1); cpop.v = clamp(1 - (evt.clientY - r.top) / r.height, 0, 1);
+    cpSet(hsvToHex(cpop.h, cpop.s, cpop.v), null, true);
+  };
+  sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); pick(e); e.preventDefault(); });
+  sv.addEventListener('pointermove', (e) => { if (sv.hasPointerCapture(e.pointerId)) pick(e); });
+  $('cpHue').addEventListener('input', () => { cpop.h = +$('cpHue').value; cpSet(hsvToHex(cpop.h, cpop.s, cpop.v), 'hue', true); });
+  $('cpHex').addEventListener('input', () => { const h = normHex($('cpHex').value); if (h) cpSet(h, 'hex'); });
+  for (const id of ['cpR', 'cpG', 'cpB']) $(id).addEventListener('input', () => {
+    const v = ['cpR', 'cpG', 'cpB'].map(k => clamp(Math.round(+$(k).value || 0), 0, 255));
+    cpSet('#' + v.map(x => x.toString(16).padStart(2, '0')).join(''), 'rgb');
+  });
+  $('cpRecent').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) cpSet(b.dataset.c); });
+  $('cpDrop').addEventListener('click', async () => {
+    try { const r = await new EyeDropper().open(); const h = normHex(r.sRGBHex); if (h) cpSet(h); } catch (e) {}
+  });
+  $('cpSave').addEventListener('click', () => {
+    const sw = addSwatch(cpop.hex);
+    const cb = cpop.cb; closeColorPop();
+    if (cb) cb('@' + sw.id);
+  });
+  $('cpClose').addEventListener('click', closeColorPop);
+  document.addEventListener('pointerdown', (e) => {
+    if (cpop.open && !e.target.closest('#colorPop') && !e.target.closest('.cbtn')) closeColorPop();
+  }, true);
+  document.addEventListener('keydown', (e) => { if (cpop.open && e.key === 'Escape') { e.stopPropagation(); closeColorPop(); } }, true);
+})();
+
+/* Farbpaletten und Farbfelder */
+const PRESET_PALETTES = [
+  ['Gut unterscheidbar (auch bei Farbsehschwäche)', ['#000000', '#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#d55e00', '#cc79a7']],
+  ['Ruhig (Blau und Grau)', ['#1d3557', '#457b9d', '#a8dadc', '#f1faee', '#6c757d', '#e63946']],
+  ['Erdtöne', ['#5b3a29', '#8c5e3c', '#c08552', '#dab49d', '#f3e9dc', '#6b705c']],
+  ['Pastell', ['#f6c6c7', '#fbe3c3', '#fdf6c3', '#cdeccd', '#c6e2f5', '#ddd0f2']],
+  ['Kräftig', ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#264653', '#7b2cbf']],
+  ['Natur', ['#283618', '#606c38', '#a3b18a', '#dda15e', '#bc6c25', '#fefae0']],
+  ['Meer', ['#03045e', '#0077b6', '#00b4d8', '#90e0ef', '#caf0f8', '#f4d58d']],
+  ['Herbst', ['#7f2704', '#b7410e', '#d9822b', '#e9b44c', '#9c6644', '#4a3728']],
+  ['Graustufen', ['#111111', '#444444', '#777777', '#aaaaaa', '#dddddd', '#ffffff']],
+];
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function hexToHsl(hex) {
+  const [r, g, b] = hexToRgb(hex).map(v => v / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = 0;
+  if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; }
+  return { h: (h * 60 + 360) % 360, s: s * 100, l: l * 100 };
+}
+function harmony(kind, base) {
+  const { h, s, l } = hexToHsl(base), H = (d) => (h + d + 360) % 360;
+  if (kind === 'komplementaer') return [base, hslToHex(h, s, Math.min(92, l + 30)), hslToHex(H(180), s, l), hslToHex(H(180), s, Math.min(92, l + 30)), hslToHex(h, Math.min(s, 15), 15), hslToHex(h, Math.min(s, 10), 96)];
+  if (kind === 'analog') return [hslToHex(H(-40), s, l), hslToHex(H(-20), s, l), base, hslToHex(H(20), s, l), hslToHex(H(40), s, l), hslToHex(h, Math.min(s, 15), 15)];
+  if (kind === 'triade') return [base, hslToHex(H(120), s, l), hslToHex(H(240), s, l), hslToHex(h, s, Math.min(92, l + 30)), hslToHex(h, Math.min(s, 15), 15)];
+  if (kind === 'tetrade') return [base, hslToHex(H(90), s, l), hslToHex(H(180), s, l), hslToHex(H(270), s, l), hslToHex(h, Math.min(s, 15), 15)];
+  // Abstufungen von dunkel nach hell
+  return [15, 30, 45, 60, 75, 90].map(L => hslToHex(h, s, L));
+}
+function imageColors(el, n) {
+  const im = imageEl(el.img); if (!im || !im.naturalWidth) return null;
+  const { data } = drawToCanvas(im, 64, Math.max(2, Math.round(64 * elHeight(el) / el.w)), el.crop);
+  const px = [];
+  for (let i = 0; i < data.data.length; i += 4) if (data.data[i + 3] > 128) px.push([data.data[i], data.data[i + 1], data.data[i + 2]]);
+  if (!px.length) return null;
+  // Median-Cut: Farbraum so lange teilen, bis n Gruppen bestehen
+  let boxes = [px];
+  while (boxes.length < n) {
+    let bi = -1, best = 0, ch = 0;
+    boxes.forEach((b, i) => { if (b.length < 2) return; for (let c = 0; c < 3; c++) { let mn = 255, mx = 0; for (const q of b) { if (q[c] < mn) mn = q[c]; if (q[c] > mx) mx = q[c]; } if (mx - mn > best) { best = mx - mn; bi = i; ch = c; } } });
+    if (bi < 0) break;
+    const b = boxes[bi].sort((p, q) => p[ch] - q[ch]), m = b.length >> 1;
+    boxes.splice(bi, 1, b.slice(0, m), b.slice(m));
+  }
+  return boxes.map(b => { const a = [0, 0, 0]; for (const q of b) for (let c = 0; c < 3; c++) a[c] += q[c]; return a.map(v => Math.round(v / b.length)); })
+    .sort((p, q) => (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]) - (0.299 * q[0] + 0.587 * q[1] + 0.114 * q[2]))
+    .map(c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''));
+}
+function paletteLibrary() { try { return JSON.parse(localStorage.getItem('textfeld-editor-paletten') || '[]'); } catch (e) { return []; } }
+function curPalette() { return state.palettes.find(q => q.id === activePalette) || state.palettes[0]; }
+function newId(prefix) { return prefix + Math.random().toString(36).slice(2, 8); }
+function addSwatch(color, name, palId) {
+  const sw = { id: newId('s'), name: name || '', color, pal: palId || curPalette().id };
+  state.swatches.push(sw); activeSwatch = sw.id; activePalette = sw.pal;
+  renderSwatches(); renderProps(); changed(false);
+  return sw;
+}
+function addPalette(name, colors) {
+  const pal = { id: newId('p'), name };
+  state.palettes.push(pal); activePalette = pal.id; activeSwatch = null;
+  for (const c of colors || []) state.swatches.push({ id: newId('s'), name: '', color: c, pal: pal.id });
+  renderSwatches(); renderProps(); changed(false);
+  return pal;
+}
+function unlinkSwatches(list) {
+  // Elemente, die diese Farbfelder verwenden, behalten die Farbe als feste Farbe
+  const refs = new Map(list.map(sw => ['@' + sw.id, sw.color]));
+  const fix = (o, k) => { if (refs.has(o[k])) o[k] = refs.get(o[k]); };
   for (const el of state.fields) {
     fix(el, 'color'); fix(el, 'fill'); fix(el, 'stroke');
     if (el.filter) { fix(el.filter, 'ink'); fix(el.filter, 'light'); fix(el.filter, 'paper'); }
   }
-  state.swatches = state.swatches.filter(x => x !== s); activeSwatch = null;
+  state.swatches = state.swatches.filter(x => !list.includes(x));
+}
+function renderPalGen() {
+  const lib = paletteLibrary();
+  let h = '<optgroup label="Farbharmonie aus gewähltem Farbfeld">' +
+    '<option value="h:komplementaer">Komplementär</option><option value="h:analog">Analog (benachbarte Farbtöne)</option>' +
+    '<option value="h:triade">Triade</option><option value="h:tetrade">Tetrade</option><option value="h:stufen">Abstufungen hell–dunkel</option></optgroup>' +
+    '<optgroup label="Aus Bild"><option value="img:6">Farben aus ausgewähltem Bild</option></optgroup>' +
+    '<optgroup label="Vorlagen">' + PRESET_PALETTES.map((q, i) => '<option value="v:' + i + '">' + esc(q[0]) + '</option>').join('') + '</optgroup>';
+  if (lib.length) h += '<optgroup label="Meine Bibliothek">' + lib.map((q, i) => '<option value="b:' + i + '">' + esc(q.name) + '</option>').join('') + '</optgroup>';
+  const keep = $('palGen').value; $('palGen').innerHTML = h;
+  if (keep && $('palGen').querySelector('option[value="' + keep + '"]')) $('palGen').value = keep;
+}
+function renderSwatches() {
+  const cp = curPalette(); activePalette = cp.id;
+  $('palList').innerHTML = state.palettes.map(pal => {
+    const sws = state.swatches.filter(x => x.pal === pal.id);
+    return '<div class="pal' + (pal.id === activePalette ? ' on' : '') + '" data-pal="' + pal.id + '"><div class="pal-name">' + esc(pal.name || 'Palette') + '</div><div class="pal-chips">' +
+      (sws.map(sw => '<button class="chip' + (sw.id === activeSwatch ? ' on' : '') + '" data-id="' + sw.id + '" style="background:' + sw.color + '" title="' + esc(sw.name || sw.color) + '"></button>').join('') || '<span class="pal-empty">Noch keine Farben – «+ Farbfeld» fügt eine hinzu.</span>') +
+      '</div></div>';
+  }).join('');
+  const sw = state.swatches.find(x => x.id === activeSwatch);
+  $('swDel').disabled = !sw; $('swName').disabled = !sw;
+  const col = sw ? sw.color : swBase;
+  $('swColorChip').style.background = col; $('swColorHex').textContent = col.toUpperCase();
+  if (sw) { if (document.activeElement !== $('swName')) $('swName').value = sw.name || ''; } else $('swName').value = '';
+  if (document.activeElement !== $('palName')) $('palName').value = cp.name || '';
+  $('palDel').disabled = state.palettes.length < 2;
+  renderPalGen();
+}
+let swBase = '#2563eb';
+$('palList').addEventListener('click', (e) => {
+  const box = e.target.closest('.pal'); if (!box) return;
+  const b = e.target.closest('.chip');
+  activePalette = box.dataset.pal;
+  activeSwatch = b ? b.dataset.id : (state.swatches.find(x => x.id === activeSwatch && x.pal === activePalette) ? activeSwatch : null);
+  renderSwatches();
+});
+$('swColorBtn').addEventListener('click', (e) => {
+  const sw = state.swatches.find(x => x.id === activeSwatch);
+  openColorPop(e.currentTarget, sw ? sw.color : swBase, (c) => {
+    const cur = state.swatches.find(x => x.id === activeSwatch);
+    if (c[0] === '@') return;   // «Als Farbfeld sichern» hat bereits ein Farbfeld angelegt
+    if (cur) { cur.color = c; renderSwatches(); renderProps(); changed(); }
+    else { swBase = c; renderSwatches(); }
+  });
+});
+$('swName').addEventListener('input', () => {
+  const sw = state.swatches.find(x => x.id === activeSwatch); if (!sw) return;
+  sw.name = $('swName').value; changed(false);
+});
+$('swAdd').addEventListener('click', () => {
+  const sw = state.swatches.find(x => x.id === activeSwatch);
+  addSwatch(sw ? sw.color : swBase);
+  $('swName').focus();
+});
+$('swDel').addEventListener('click', () => {
+  const sw = state.swatches.find(x => x.id === activeSwatch); if (!sw) return;
+  unlinkSwatches([sw]); activeSwatch = null;
   renderSwatches(); renderProps(); changed();
+});
+$('palName').addEventListener('input', () => { curPalette().name = $('palName').value; renderSwatchesSoft(); changed(false); });
+function renderSwatchesSoft() { const n = $('palList').querySelector('.pal.on .pal-name'); if (n) n.textContent = curPalette().name || 'Palette'; }
+$('palAdd').addEventListener('click', () => { addPalette('Neue Palette'); $('palName').focus(); $('palName').select(); });
+$('palDel').addEventListener('click', () => {
+  if (state.palettes.length < 2) return;
+  const pal = curPalette();
+  if (!confirm('Palette «' + (pal.name || 'Palette') + '» löschen? Elemente mit diesen Farben behalten ihre Farbe.')) return;
+  unlinkSwatches(state.swatches.filter(x => x.pal === pal.id));
+  state.palettes = state.palettes.filter(q => q !== pal); activePalette = null; activeSwatch = null;
+  renderSwatches(); renderProps(); changed();
+});
+$('palLib').addEventListener('click', () => {
+  const pal = curPalette(), colors = state.swatches.filter(x => x.pal === pal.id).map(x => x.color);
+  if (!colors.length) { toast('Die Palette enthält noch keine Farben.'); return; }
+  const lib = paletteLibrary().filter(q => q.name !== pal.name);
+  lib.unshift({ name: pal.name || 'Palette', colors });
+  try { localStorage.setItem('textfeld-editor-paletten', JSON.stringify(lib.slice(0, 40))); } catch (e) {}
+  renderPalGen();
+  toast('Palette «' + (pal.name || 'Palette') + '» in der Bibliothek gemerkt. Sie finden sie unter «Palette erzeugen».');
+});
+$('palGenGo').addEventListener('click', () => {
+  const [kind, arg] = $('palGen').value.split(':');
+  if (kind === 'h') {
+    const sw = state.swatches.find(x => x.id === activeSwatch), base = sw ? sw.color : swBase;
+    const names = { komplementaer: 'Komplementär', analog: 'Analog', triade: 'Triade', tetrade: 'Tetrade', stufen: 'Abstufungen' };
+    addPalette(names[arg] + ' ' + base.toUpperCase(), harmony(arg, base));
+  } else if (kind === 'img') {
+    const el = primary();
+    if (!el || el.type !== 'image') { toast('Bitte wählen Sie zuerst ein Bild aus.'); return; }
+    const cols = imageColors(el, +arg);
+    if (!cols) { toast('Aus diesem Bild liessen sich keine Farben gewinnen.'); return; }
+    addPalette('Aus Bild «' + (el.name || 'Bild') + '»', cols);
+  } else if (kind === 'v') {
+    const q = PRESET_PALETTES[+arg]; addPalette(q[0], q[1]);
+  } else if (kind === 'b') {
+    const q = paletteLibrary()[+arg]; if (q) addPalette(q.name, q.colors);
+  }
 });
 
 /* =========================================================================
@@ -1994,7 +2349,7 @@ function renderImageProps(el) {
 function syncGeometryInputs() {
   const p = primary(); if (!p) return;
   if (p.type === 'text' && document.activeElement !== $('pSize')) $('pSize').value = p.size;
-  const vals = { pX: p.x, pY: p.y, pW: p.w, pH: round(elHeight(p), 2) };
+  const vals = { pX: p.x, pY: p.y, pW: p.w, pH: round(elHeight(p), 2), pRot: p.rot || 0 };
   for (const [id, v] of Object.entries(vals)) if (document.activeElement !== $(id)) $(id).value = round(v, 2);
   $('pH').disabled = false;
   $('pH').title = p.type === 'text' ? 'Feldhöhe (mindestens so hoch wie der Text)' : p.type === 'image' ? 'Höhe ändern dehnt das Bild vertikal' : '';
@@ -2055,6 +2410,17 @@ $('pAlign').addEventListener('click', (e) => {
 });
 
 /* Eingaben: Geometrie & Ausrichten */
+function setRot(fn) {
+  for (const el of selEls()) {
+    let r = fn(el.rot || 0); r = ((r % 360) + 360) % 360; if (r > 180) r -= 360;
+    if (Math.abs(r) < 0.05) delete el.rot; else el.rot = round(r, 1);
+  }
+  changed(); syncGeometryInputs();
+}
+$('pRot').addEventListener('input', () => { const v = parseFloat($('pRot').value); if (isFinite(v)) setRot(() => v); });
+$('rotL').addEventListener('click', () => setRot(r => r - 90));
+$('rotR').addEventListener('click', () => setRot(r => r + 90));
+$('rot0').addEventListener('click', () => setRot(() => 0));
 $('pX').addEventListener('input', () => { const p = primary(), v = parseFloat($('pX').value); if (p && isFinite(v)) { p.x = v; changed(); } });
 $('pY').addEventListener('input', () => { const p = primary(), v = parseFloat($('pY').value); if (p && isFinite(v)) { p.y = v; changed(); } });
 $('pW').addEventListener('input', () => { const v = parseFloat($('pW').value); if (!isFinite(v) || v < 2) return; selEls().forEach(el => el.w = v); changed(); });
@@ -2449,7 +2815,7 @@ $('fileProject').addEventListener('change', async () => {
 });
 $('btnNew').addEventListener('click', () => {
   if (!confirm('Möchten Sie ein neues Projekt beginnen? Nicht gespeicherte Änderungen gehen verloren.')) return;
-  loadState({ page: state.page, swatches: state.swatches, layers: state.layers.map(l => Object.assign({}, l, { visible: true, locked: false })), fields: [], uploads: state.uploads });
+  loadState({ page: state.page, swatches: state.swatches, palettes: state.palettes, layers: state.layers.map(l => Object.assign({}, l, { visible: true, locked: false })), fields: [], uploads: state.uploads });
   projectHandle = null; projectName = ''; changed(); 
 });
 
@@ -2511,13 +2877,14 @@ function buildSVG(asText) {
   if (p.bgExport) body += '<rect width="' + p.w + '" height="' + p.h + '" fill="' + p.bg + '"/>\n';
   const embedded = {};
   for (const el of visibleEls()) {
-    if (el.type === 'rect') { body += rectSvg(el, el.h) + '\n'; continue; }
-    if (el.type === 'image') { const res = processImage(el); if (res) body += '<g>' + imageSvg(el, elHeight(el), res, true) + '</g>\n'; continue; }
+    const ra = rotAttr(el, elHeight(el));
+    if (el.type === 'rect') { body += (ra ? '<g' + ra + '>' : '') + rectSvg(el, el.h) + (ra ? '</g>' : '') + '\n'; continue; }
+    if (el.type === 'image') { const res = processImage(el); if (res) body += '<g' + ra + '>' + imageSvg(el, elHeight(el), res, true) + '</g>\n'; continue; }
     const lay = layoutField(el);
     const color = resolveColor(el.color);
     if (!asText) {
       const d = lay.lines.map(L => linePath(L, lay).toPathData(3)).join('');
-      if (d) body += '<path fill="' + esc(color) + '" d="' + d + '"><title>' + esc(el.text) + '</title></path>\n';
+      if (d) body += '<path fill="' + esc(color) + '"' + ra + ' d="' + d + '"><title>' + esc(el.text) + '</title></path>\n';
       continue;
     }
     const key = fontKey(el.font);
@@ -2529,7 +2896,7 @@ function buildSVG(asText) {
       defs += '@font-face{font-family:"' + fam + '";src:url(data:' + mime + ';base64,' + bufToBase64(e.buffer) + ') format("' + fmt + '");}\n';
       embedded[key] = true;
     }
-    body += '<g font-family="' + fam + ', \'' + esc(el.font.family) + '\'" font-size="' + round(el.size * PT, 4) + '" fill="' + esc(color) + '"' +
+    body += '<g' + ra + ' font-family="' + fam + ', \'' + esc(el.font.family) + '\'" font-size="' + round(el.size * PT, 4) + '" fill="' + esc(color) + '"' +
       (el.tracking ? ' letter-spacing="' + round(lay.trackMm, 4) + '"' : '') + ' xml:space="preserve">\n';
     for (const L of lay.lines) if (L.text) body += '  <text x="' + round(L.x, 3) + '" y="' + round(L.baseline, 3) + '">' + esc(L.text) + '</text>\n';
     body += '</g>\n';
@@ -2593,6 +2960,16 @@ function buildPDF() {
   const registered = {};
   let fallback = 0;
   for (const el of visibleEls()) {
+    const rr = rotOf(el);
+    if (rr) {
+      // Drehung um die Feldmitte als PDF-Transformationsmatrix (PDF-Koordinaten: Punkte, y nach oben)
+      const kf = doc.internal.scaleFactor, eh = elHeight(el);
+      const px = (el.x + el.w / 2) * kf, py = (p.h - el.y - eh / 2) * kf, f = -rr * Math.PI / 180;
+      const A = Math.cos(f), B = Math.sin(f), C = -B, D = A;
+      doc.saveGraphicsState();
+      doc.internal.write([A, B, C, D, px - A * px - C * py, py - B * px - D * py].map(v => v.toFixed(5)).join(' ') + ' cm');
+    }
+    try {
     if (el.type === 'rect') {
       const fill = resolveColor(el.fill), stroke = resolveColor(el.stroke), sw = (el.strokeWidth || 0) * PT;
       const style = (fill ? 'F' : '') + (stroke && sw ? 'D' : '');
@@ -2640,6 +3017,7 @@ function buildPDF() {
       doc.setFillColor(...rgb);
       for (const L of lay.lines) if (L.text && pdfPathCommands(doc, linePath(L, lay).commands)) doc.fill();
     }
+    } finally { if (rr) doc.restoreGraphicsState(); }
   }
   return { blob: doc.output('blob'), fallback };
 }

@@ -16,7 +16,9 @@ Mit Internet kommt der vollständige Fontsource-Katalog dazu. Den Ordner erzeugt
 - Bilder mit Filtern: Graustufen, Duplex, Strich, Dithering, Punkt- und Linienraster (Raster als Vektoren)
 - Bilder zuschneiden (Knopf «Zuschneiden» oder Doppelklick): Ausschnitt mit Griffen festlegen, Bild im Rahmen verschieben, Zuschnitt jederzeit aufhebbar
 - Farbflächen mit Füllung, Kontur, Eckenradius und Deckkraft
-- Farbfelder (Projektpalette); verknüpfte Elemente ändern sich mit
+- Freier Farbwähler (Farbfläche, Farbton, Hex, RGB, Pipette in Chrome/Edge, zuletzt verwendete Farben)
+- Farbpaletten: eigene Paletten anlegen, benennen, im Browser merken; erzeugen aus Farbharmonien (komplementär, analog, Triade, Tetrade, Abstufungen), aus einem Bild oder aus Vorlagen; verknüpfte Elemente ändern sich mit
+- Drehen von Text, Bildern und Farbflächen (Drehgriff, Winkel-Eingabe, ±90°), auch in SVG und PDF
 - Ebenen (ein-/ausblenden, sperren, umbenennen, Reihenfolge) und gesperrte Elemente
 - Sperren (Laufweite) mit Schnellwahl
 - Mehrfachauswahl, Ausrichten (an Auswahl, Satzspiegel oder Seite), Verteilen, gleiche Breite
