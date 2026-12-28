@@ -287,6 +287,8 @@
   .seg.wrap span { border: 1.5px solid var(--line) !important; border-radius: 3px; }
   .hint { margin: 10px 0 0; font-size: 13px; }
   .sync-info { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+  .sort-btn { width: 100%; margin-bottom: 14px; background: var(--card); font: 16px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; box-shadow: 3px 3px 0 var(--line); }
+  .sort-btn .muted { font: 12px var(--body); text-transform: none; letter-spacing: 0; }
   /* Fortschritt */
   .tabs { margin: 0 0 14px; }
   .tabs span { font: 15px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; padding: 10px 12px; background: var(--card); }
@@ -343,7 +345,7 @@
 // ---------- Konfiguration ----------
 const API_URL = 'api.php';          // Pfad zur PHP-API
 const API_VERSION_NEEDED = 10;      // muss zu API_VERSION in api.php passen
-const APP_VERSION = '15.12.2026';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
+const APP_VERSION = '28.12.2026';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
 const DEFAULT_EXERCISES = ['Deadlift', 'Latzug', 'Sitting Row', 'Pull-up', 'Bankdrücken',
   'Bizeps', 'Schulter seitlich', 'Rücken', 'Butterfly reverse', 'Fahrradfahren:cardio', 'Joggen:cardio'];
 
@@ -1408,6 +1410,7 @@ async function showWorkout(id) {
     if (!name) return;
     try {
       const ex = await store.addExercise(name, pickedMode('newExMode'));
+      if (lsGet('tl_alpha', false)) await sortExercisesAlpha();
       // Im Plan-Training: neue Übung gleich in den Plan aufnehmen
       if (w.plan && !w.plan.exercises.includes(ex.id)) await store.updatePlan(w.plan.id, { exercises: [...w.plan.exercises, ex.id] });
       state.open.add(ex.id); toast(`„${name}“ hinzugefügt`); showWorkout(id);
@@ -1420,13 +1423,21 @@ async function showWorkout(id) {
 }
 
 // ---------- Ansicht: Übungen verwalten ----------
+// Alle Übungen alphabetisch (deutsche Sortierung: Ä wie A, Groß-/Kleinschreibung egal), ausgeblendete dahinter
+async function sortExercisesAlpha() {
+  const all = await store.exercises(true);
+  const cmp = (a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base', numeric: true });
+  const act = all.filter(e => e.active).sort(cmp), hid = all.filter(e => !e.active).sort(cmp);
+  await store.reorderExercises([...act, ...hid].map(e => e.id));
+}
 async function showExercises() {
   setHeader('Übungen verwalten', true);
   let all;
   try { all = await store.exercises(true); } catch (e) { return showPageError(e); }
   const active = all.filter(e => e.active), hidden = all.filter(e => !e.active);
   app.innerHTML = `
-    <p class="muted" style="margin:0 4px 12px">Namen direkt antippen und ändern. „Gewicht“, „Zeit“ oder „Ausdauer“ (Distanz und Dauer) legt fest, wie die Übung erfasst wird (antippen zum Wechseln). Bei „Zeit“ lässt sich pro Satz zusätzlich ein Gewicht eintragen, etwa beim Farmers Walk. „Rücken“ markiert Übungen, die den Rücken belasten – dort fallen Steigerungsvorschläge halb so groß aus. „Unterstützt“ gilt für Übungen mit Hilfe, etwa Supported Pull-ups: weniger Gewicht bedeutet dort mehr Kraft. Der Bereich (z. B. Ziehen, Drücken, Beine, Rumpf) wird für die Auswertung „Balance“ genutzt; die App schlägt ihn nach dem Namen vor. Mit den Pfeilen ändern Sie die Reihenfolge, mit dem Augen-Symbol blenden Sie eine Übung aus. Ausgeblendete Übungen behalten ihren Verlauf.</p>
+    <p class="muted" style="margin:0 4px 12px">Namen direkt antippen und ändern. „Gewicht“, „Zeit“ oder „Ausdauer“ (Distanz und Dauer) legt fest, wie die Übung erfasst wird (antippen zum Wechseln). Bei „Zeit“ lässt sich pro Satz zusätzlich ein Gewicht eintragen, etwa beim Farmers Walk. „Rücken“ markiert Übungen, die den Rücken belasten – dort fallen Steigerungsvorschläge halb so groß aus. „Unterstützt“ gilt für Übungen mit Hilfe, etwa Supported Pull-ups: weniger Gewicht bedeutet dort mehr Kraft. Der Bereich (z. B. Ziehen, Drücken, Beine, Rumpf) wird für die Auswertung „Balance“ genutzt; die App schlägt ihn nach dem Namen vor. Mit den Pfeilen ändern Sie die Reihenfolge, mit „A–Z sortieren“ ordnen Sie alle alphabetisch, mit dem Augen-Symbol blenden Sie eine Übung aus. Ausgeblendete Übungen behalten ihren Verlauf.</p>
+    ${active.length > 1 ? `<button class="sort-btn" id="sortAlpha">A–Z sortieren${lsGet('tl_alpha', false) ? ' <span class="muted">· neue Übungen werden einsortiert</span>' : ''}</button>` : ''}
     <div class="card">
       ${active.map((e, i) => `
         <div class="mng" data-id="${e.id}">
@@ -1457,6 +1468,7 @@ async function showExercises() {
 
   const ids = active.map(e => e.id);
   const move = async (idx, dir) => {
+    lsSet('tl_alpha', false);   // eigene Reihenfolge: neue Übungen nicht mehr automatisch einsortieren
     [ids[idx], ids[idx + dir]] = [ids[idx + dir], ids[idx]];
     try { await store.reorderExercises([...ids, ...hidden.map(e => e.id)]); showExercises(); } catch (e) { showError(e); }
   };
@@ -1493,13 +1505,16 @@ async function showExercises() {
       try { await store.updateExercise(exId, { active: false }); showExercises(); } catch (e) { showError(e); }
     };
   });
+  if ($('#sortAlpha')) $('#sortAlpha').onclick = async () => {
+    try { await sortExercisesAlpha(); lsSet('tl_alpha', true); toast('Alphabetisch sortiert'); showExercises(); } catch (e) { showError(e); }
+  };
   app.querySelectorAll('.show-btn').forEach(b => b.onclick = async () => {
     try { await store.updateExercise(Number(b.closest('[data-id]').dataset.id), { active: true }); showExercises(); } catch (e) { showError(e); }
   });
   $('#addEx').onclick = async () => {
     const name = $('#newEx').value.trim();
     if (!name) return;
-    try { await store.addExercise(name, pickedMode('mngExMode')); toast(`„${name}“ hinzugefügt`); showExercises(); } catch (e) { showError(e); }
+    try { await store.addExercise(name, pickedMode('mngExMode')); if (lsGet('tl_alpha', false)) await sortExercisesAlpha(); toast(`„${name}“ hinzugefügt`); showExercises(); } catch (e) { showError(e); }
   };
 }
 
