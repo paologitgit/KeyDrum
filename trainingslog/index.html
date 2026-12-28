@@ -352,7 +352,7 @@
 // ---------- Konfiguration ----------
 const API_URL = 'api.php';          // Pfad zur PHP-API
 const API_VERSION_NEEDED = 11;      // muss zu API_VERSION in api.php passen
-const APP_VERSION = '28.12.2026 b';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
+const APP_VERSION = '28.12.2026 c';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
 const DEFAULT_EXERCISES = ['Deadlift', 'Latzug', 'Sitting Row', 'Pull-up', 'Bankdrücken',
   'Bizeps', 'Schulter seitlich', 'Rücken', 'Butterfly reverse', 'Fahrradfahren:cardio', 'Joggen:cardio'];
 
@@ -731,7 +731,8 @@ function makeLocalStore(key, offlineIds) {
             sets: s.filter(x => modeOf[x.exercise_id] !== 'cardio').length,
             volume: s.reduce((sum, x) => sum + (x.weight && x.reps && !assisted.has(x.exercise_id) ? x.weight * x.reps : 0), 0),
             km: s.reduce((sum, x) => sum + (x.distance || 0), 0),
-            per: s.map(x => ({ e: x.exercise_id, cardio: modeOf[x.exercise_id] === 'cardio', km: x.distance || 0 })),
+            per: s.map(x => ({ e: x.exercise_id, cardio: modeOf[x.exercise_id] === 'cardio', km: x.distance || 0,
+              vol: x.weight && x.reps && !assisted.has(x.exercise_id) ? x.weight * x.reps : 0 })),
           };
         }),
       };
@@ -2196,12 +2197,12 @@ const MONTHS_LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli
 const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoDate(new Date(y, m - 1, d + n)); };
 const fmtDec = v => fmtW(Math.round(v * 10) / 10);
 const VOL_METRICS = {
-  sets: { label: 'Sätze', fmt: v => `${fmtInt(v)} Sätze`, avg: v => `${fmtDec(v)} Sätze`, axis: v => fmtInt(v),
-    steps: [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000],
-    hint: 'Anzahl Sätze aller Kraft- und Zeit-Übungen – das verlässlichste Maß für den Trainingsumfang.' },
   volume: { label: 'Volumen', fmt: v => `${fmtInt(v)} kg`, avg: v => `${fmtInt(v)} kg`, axis: v => v >= 1000 ? `${fmtDec(v / 1000)}k` : fmtInt(v),
     steps: [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000],
     hint: 'Gewicht × Wiederholungen. Steigt auch, wenn Sie bei gleich vielen Sätzen schwerer trainieren. Unterstützte Übungen zählen nicht mit.' },
+  sets: { label: 'Sätze', fmt: v => `${fmtInt(v)} Sätze`, avg: v => `${fmtDec(v)} Sätze`, axis: v => fmtInt(v),
+    steps: [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000],
+    hint: 'Anzahl Sätze aller Kraft- und Zeit-Übungen – das verlässlichste Maß für den Trainingsumfang.' },
   minutes: { label: 'Zeit', fmt: v => !v ? '0 min' : v >= 6000 ? `${fmtInt(v / 60)} h` : fmtMin(Math.round(v)), avg: v => fmtMin(Math.round(v)), axis: m => `${fmtDec(m / 60)} h`,
     steps: [30, 60, 120, 180, 300, 600, 1200, 1800, 3000, 6000, 12000],
     hint: 'Trainingsdauer: Krafttraining von Start bis Ende, Ausdauer nach der erfassten Zeit.' },
@@ -2245,9 +2246,12 @@ async function showVolume() {
   const ws = data.workouts.slice().sort((a, b) => a.date.localeCompare(b.date));
   if (!ws.length) { app.innerHTML = '<div class="card empty">Noch keine Trainings erfasst.</div>'; return; }
 
-  const pref = { range: '3m', metric: 'sets', ...lsGet('tl_volume', {}) };
+  const pref = { range: '3m', metric: 'volume', ...lsGet('tl_volume2', {}) };
   if (!VOL_RANGES[pref.range]) pref.range = '3m';
-  if (!VOL_METRICS[pref.metric]) pref.metric = 'sets';
+  if (!VOL_METRICS[pref.metric]) pref.metric = 'volume';
+  // Pro Übung: Volumen (kg) bei der Kennzahl „Volumen“, sonst Sätze bzw. km bei Ausdauer
+  const byVol = pref.metric === 'volume';
+  const perVal = s => byVol ? s.vol : s.cardio ? s.km : 1;
   const M = VOL_METRICS[pref.metric], val = w => w[pref.metric];
   const t = today(), first = ws[0].date;
 
@@ -2301,7 +2305,7 @@ async function showVolume() {
   for (const w of ws) {
     const slot = w.date >= from ? 'cur' : w.date >= pFrom && w.date <= pTo ? 'prev' : null;
     if (!slot) continue;
-    for (const s of w.per) { const r = per[s.e] ||= { cur: 0, prev: 0 }; r[slot] += s.cardio ? s.km : 1; }
+    for (const s of w.per) { if (byVol && !s.vol) continue; const r = per[s.e] ||= { cur: 0, prev: 0 }; r[slot] += perVal(s); }
   }
   const exById = Object.fromEntries(data.exercises.map(e => [e.id, e]));
   const rows = Object.entries(per).map(([id, r]) => ({ ex: exById[id], ...r })).filter(r => r.ex)
@@ -2312,7 +2316,7 @@ async function showVolume() {
     const pct = Math.round((r.cur - r.prev) / r.prev * 100);
     return pct > 0 ? `↑ +${pct} %` : pct < 0 ? `↓ −${-pct} %` : '=';
   };
-  const cell = (r, v) => r.ex.mode === 'cardio' ? `${fmtDec(v)} km` : fmtInt(v);
+  const cell = (r, v) => byVol ? (v >= 10000 ? `${fmtDec(v / 1000)}k` : fmtInt(v)) : r.ex.mode === 'cardio' ? `${fmtDec(v)} km` : fmtInt(v);
   const hasPrevPeriod = first <= pFrom;
 
   const seg = (name, opts, cur) => `<div class="seg wrap" role="radiogroup">${Object.entries(opts).map(([v, l]) =>
@@ -2328,21 +2332,21 @@ async function showVolume() {
     </div>
     <div class="stats stats3">${tiles}</div>
     <p class="muted cmp-note">Vergleich jeweils mit dem gleich langen Zeitraum davor bzw. mit dem Vorjahr bis zum selben Tag.</p>
-    ${fourWeeksHtml(ws, data.exercises)}
+    ${fourWeeksHtml(ws, data.exercises, byVol)}
     <div class="card chart-card">
       <h3>${M.label} pro ${{ week: 'Woche', month: 'Monat', quarter: 'Quartal' }[unit]}</h3>
       <div class="legend"><span class="lg-bar"></span>${M.label} <span class="lg-line"></span>${winLabel}</div>
       <div id="vChart"></div><div class="tip"></div>
       <p class="muted chart-note">Der laufende Abschnitt ist abgeschwächt dargestellt und zählt beim Durchschnitt noch nicht mit.</p>
     </div>
-    <h2>Pro Übung · 3 Monate</h2>
+    <h2>Pro Übung · ${byVol ? 'Volumen · ' : ''}3 Monate</h2>
     <div class="card">
       ${rows.length ? `
       <table class="ov vt">
         <thead><tr><th>Übung</th><th>davor</th><th>jetzt</th><th>Trend</th></tr></thead>
         <tbody>${rows.map(r => `<tr><th>${esc(r.ex.name)}</th><td>${hasPrevPeriod ? cell(r, r.prev) : '–'}</td><td><strong>${cell(r, r.cur)}</strong></td><td>${hasPrevPeriod ? trend(r) : '–'}</td></tr>`).join('')}</tbody>
       </table>
-      <p class="muted ov-legend">Kraft- und Zeit-Übungen: Anzahl Sätze · Ausdauer: km. „davor“ = die 3 Monate vor den letzten 3 Monaten.${hasPrevPeriod ? '' : ' Für den Vergleich fehlen noch Daten.'}</p>`
+      <p class="muted ov-legend">${byVol ? 'Volumen in kg (Gewicht × Wiederholungen). Zeit-, Ausdauer- und unterstützte Übungen haben kein Volumen und fehlen hier – mit der Kennzahl „Sätze“ erscheinen alle.' : 'Kraft- und Zeit-Übungen: Anzahl Sätze · Ausdauer: km.'} „davor“ = die 3 Monate vor den letzten 3 Monaten.${hasPrevPeriod ? '' : ' Für den Vergleich fehlen noch Daten.'}</p>`
       : '<div class="empty">In den letzten 6 Monaten wurden keine Übungen erfasst.</div>'}
     </div>
     ${balanceHtml(ws, data.exercises, pref.range === '3m' ? addDays(t, -90) : pref.range === '12m' ? addDays(t, -364) : '0000-00-00', VOL_RANGES[pref.range])}
@@ -2355,7 +2359,7 @@ async function showVolume() {
 
   app.querySelectorAll('input[name="vRange"], input[name="vMetric"]').forEach(r => r.onchange = () => {
     const key = r.name === 'vRange' ? 'range' : 'metric';
-    lsSet('tl_volume', { ...pref, [key]: r.value });
+    lsSet('tl_volume2', { ...pref, [key]: r.value });
     showVolume();
   });
 
@@ -2369,7 +2373,7 @@ async function showVolume() {
 
 // Letzte 4 Wochen nebeneinander: 4 abgeschlossene Wochen + laufende Woche,
 // Kennzahlen mit Veränderung zur Vorwoche, darunter die Übungen pro Woche
-function fourWeeksHtml(ws, exercises) {
+function fourWeeksHtml(ws, exercises, byVol = false) {
   const cur = mondayOf(today());
   const starts = [5, 4, 3, 2, 1, 0].map(k => addDays(cur, -7 * k));   // eine Woche Vorlauf für die erste Veränderung
   const wk = Object.fromEntries(starts.map(st => [st, { count: 0, sets: 0, volume: 0, minutes: 0, km: 0, ex: {} }]));
@@ -2377,7 +2381,7 @@ function fourWeeksHtml(ws, exercises) {
     const b = wk[mondayOf(w.date)];
     if (!b) continue;
     for (const k of ['count', 'sets', 'volume', 'minutes', 'km']) b[k] += w[k];
-    for (const s of w.per) b.ex[s.e] = (b.ex[s.e] || 0) + (s.cardio ? s.km : 1);
+    for (const s of w.per) { if (byVol && !s.vol) continue; b.ex[s.e] = (b.ex[s.e] || 0) + (byVol ? s.vol : s.cardio ? s.km : 1); }
   }
   const cols = starts.slice(1);   // 4 abgeschlossene Wochen + laufende
   const hm = m => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
@@ -2401,9 +2405,9 @@ function fourWeeksHtml(ws, exercises) {
     return `<td class="${now ? 'now' : ''}">${v ? f(v) : '<span class="muted">·</span>'}${now ? '' : delta(v, prev)}</td>`;
   }).join('')}</tr>`).join('');
   const exIds = exercises.filter(e => cols.some(st => wk[st].ex[e.id]));
-  const exRows = exIds.map(e => `<tr><th>${esc(e.name)}${e.mode === 'cardio' ? ' <span class="muted">km</span>' : ''}</th>${cols.map((st, i) => {
+  const exRows = exIds.map(e => `<tr><th>${esc(e.name)}${!byVol && e.mode === 'cardio' ? ' <span class="muted">km</span>' : ''}</th>${cols.map((st, i) => {
     const v = wk[st].ex[e.id] || 0;
-    return `<td class="${i === cols.length - 1 ? 'now' : ''}">${v ? (e.mode === 'cardio' ? fmtDec(v) : fmtInt(v)) : '<span class="muted">·</span>'}</td>`;
+    return `<td class="${i === cols.length - 1 ? 'now' : ''}">${v ? (byVol ? (v >= 10000 ? `${fmtDec(v / 1000)}k` : fmtInt(v)) : e.mode === 'cardio' ? fmtDec(v) : fmtInt(v)) : '<span class="muted">·</span>'}</td>`;
   }).join('')}</tr>`).join('');
   return `
     <h2>Letzte 4 Wochen</h2>
@@ -2411,7 +2415,7 @@ function fourWeeksHtml(ws, exercises) {
       <table class="ov w4">
         <thead><tr><th></th>${head}</tr></thead>
         <tbody>${metricRows}
-          ${exRows ? `<tr class="sep"><th colspan="${cols.length + 1}">Übungen · Sätze bzw. km</th></tr>${exRows}` : ''}
+          ${exRows ? `<tr class="sep"><th colspan="${cols.length + 1}">Übungen · ${byVol ? 'Volumen (kg)' : 'Sätze bzw. km'}</th></tr>${exRows}` : ''}
         </tbody>
       </table>
       <p class="muted ov-legend">Pfeile: Veränderung gegenüber der Vorwoche. „jetzt“ = laufende Woche bis heute. · = nicht trainiert.</p>
