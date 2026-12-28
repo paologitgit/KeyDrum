@@ -289,6 +289,13 @@
   .sync-info { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
   .sort-btn { width: 100%; margin-bottom: 14px; background: var(--card); font: 16px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; box-shadow: 3px 3px 0 var(--line); }
   .sort-btn .muted { font: 12px var(--body); text-transform: none; letter-spacing: 0; }
+  .rir-row { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+  .rir-l { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-right: 4px; white-space: nowrap; }
+  .rir-l .opt { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .rir-row button { flex: 1; min-height: 38px; padding: 0; font: 16px/1 var(--display); }
+  .rir-row button.on { background: var(--accent); color: var(--accent-text); }
+  .spot-row { display: flex; gap: 8px; margin-top: 8px; }
+  .spot-row button { flex: none; font-size: 13px; }
   /* Fortschritt */
   .tabs { margin: 0 0 14px; }
   .tabs span { font: 15px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; padding: 10px 12px; background: var(--card); }
@@ -344,8 +351,8 @@
 <script>
 // ---------- Konfiguration ----------
 const API_URL = 'api.php';          // Pfad zur PHP-API
-const API_VERSION_NEEDED = 10;      // muss zu API_VERSION in api.php passen
-const APP_VERSION = '28.12.2026';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
+const API_VERSION_NEEDED = 11;      // muss zu API_VERSION in api.php passen
+const APP_VERSION = '28.12.2026 b';   // in den Einstellungen sichtbar – zeigt, ob die neue index.html geladen ist
 const DEFAULT_EXERCISES = ['Deadlift', 'Latzug', 'Sitting Row', 'Pull-up', 'Bankdrücken',
   'Bizeps', 'Schulter seitlich', 'Rücken', 'Butterfly reverse', 'Fahrradfahren:cardio', 'Joggen:cardio'];
 
@@ -371,8 +378,10 @@ const fmtPace = s => {
 const fmtSet = s => {
   if (s.distance != null) return [`${fmtW(s.distance)} km`, s.duration ? fmtDur(s.duration) : '', fmtPace(s)].filter(Boolean).join(' · ');
   if (s.duration != null) return (s.weight ? `${fmtW(s.weight)} kg · ` : '') + fmtDur(s.duration);
-  return s.reps ? `${fmtW(s.weight)} kg × ${s.reps}` : `${fmtW(s.weight)} kg`;
+  return (s.reps ? `${fmtW(s.weight)} kg × ${s.reps}` : `${fmtW(s.weight)} kg`) + (s.rir != null ? ` · R${fmtRir(s.rir)}` : '');
 };
+// Reserve: Wiederholungen, die im Satz noch möglich gewesen wären (5 = „5 oder mehr“)
+const fmtRir = v => v >= 5 ? '5+' : String(v);
 // Zeit-Übungen (optional mit Gewicht): Bestwert, wenn länger als je zuvor mit gleich viel oder mehr Gewicht
 const timePr = (pairs, set) => {
   if (!pairs?.length || set.duration == null) return false;
@@ -515,7 +524,10 @@ const ApiStore = {
   createWorkout(date, start_time = null, plan_id = null) { return this.call('workout_create', {}, { date, start_time, plan_id }); },
   updateWorkout(id, fields) { return this.call('workout_update', {}, { id, ...fields }); },
   deleteWorkout(id) { return this.call('workout_delete', {}, { id }); },
-  addSet(workout_id, exercise_id, weight, reps, duration = null, distance = null) { return this.call('set_add', {}, { workout_id, exercise_id, weight, reps, duration, distance }); },
+  addSet(workout_id, exercise_id, weight, reps, duration = null, distance = null, rir = null) { return this.call('set_add', {}, { workout_id, exercise_id, weight, reps, duration, distance, rir }); },
+  addSpot(name) { return this.call('spot_add', {}, { name }); },
+  updateSpot(id, fields) { return this.call('spot_update', {}, { id, ...fields }); },
+  setSpotScore(workout_id, spot_id, score) { return this.call('spot_score', {}, { workout_id, spot_id, score }); },
   deleteSet(id) { return this.call('set_delete', {}, { id }); },
   createPlan(name, exercises = []) { return this.call('plan_create', {}, { name, exercises }); },
   updatePlan(id, fields) { return this.call('plan_update', {}, { id, ...fields }); },
@@ -537,7 +549,7 @@ function makeLocalStore(key, offlineIds) {
         ? { seq: 0, exercises: [], workouts: [], sets: [], plans: [] }
         : { seq: 1000, exercises: DEFAULT_EXERCISES.map((n, i) => { const [name, mode = 'weight'] = n.split(':'); return { id: i + 1, name, mode, back: mode === 'weight' && guessBack(name) }; }), workouts: [], sets: [], plans: [] };
       if (!offlineIds && !db.seq) db.seq = 1000;
-      db.plans ||= [];
+      db.plans ||= []; db.spots ||= []; db.spot_scores ||= [];
       for (const e of db.exercises) { if (e.active === undefined) e.active = true; if (!e.mode) e.mode = 'weight'; }
       return db;
     },
@@ -580,7 +592,7 @@ function makeLocalStore(key, offlineIds) {
       const db = this.load();
       return db.workouts.slice().sort(this.byDate).map(w => ({
         workout_id: w.id, date: w.date,
-        sets: db.sets.filter(s => s.workout_id === w.id && s.exercise_id === exercise_id).sort((a, b) => a.set_no - b.set_no).map(s => ({ weight: s.weight, reps: s.reps, duration: s.duration ?? null, distance: s.distance ?? null })),
+        sets: db.sets.filter(s => s.workout_id === w.id && s.exercise_id === exercise_id).sort((a, b) => a.set_no - b.set_no).map(s => ({ weight: s.weight, reps: s.reps, duration: s.duration ?? null, distance: s.distance ?? null, rir: s.rir ?? null })),
       })).filter(h => h.sets.length);
     },
 
@@ -634,7 +646,7 @@ function makeLocalStore(key, offlineIds) {
       for (const ex of db.exercises) {
         for (const pw of earlier) {
           const s = db.sets.filter(x => x.workout_id === pw.id && x.exercise_id === ex.id).sort((a, b) => a.set_no - b.set_no);
-          if (s.length) { previous[ex.id] = { date: pw.date, sets: s.map(x => ({ weight: x.weight, reps: x.reps, duration: x.duration ?? null, distance: x.distance ?? null })) }; break; }
+          if (s.length) { previous[ex.id] = { date: pw.date, sets: s.map(x => ({ weight: x.weight, reps: x.reps, duration: x.duration ?? null, distance: x.distance ?? null, rir: x.rir ?? null })) }; break; }
         }
         const es = db.sets.filter(x => x.exercise_id === ex.id && earlierIds.has(x.workout_id));
         const vals = k => es.map(x => x[k]).filter(v => v != null);
@@ -648,6 +660,7 @@ function makeLocalStore(key, offlineIds) {
         ...w, plan: db.plans.find(p => p.id === w.plan_id) || null,
         sets: db.sets.filter(x => x.workout_id === id).sort((a, b) => a.set_no - b.set_no),
         previous, best, recent: this.recent(db, earlier),
+        spotScores: Object.fromEntries(db.spot_scores.filter(x => x.workout_id === id).map(x => [x.spot_id, x.score])),
       };
     },
     async updateWorkout(id, fields) {
@@ -657,11 +670,32 @@ function makeLocalStore(key, offlineIds) {
       for (const k of ['date', 'start_time', 'end_time', 'rpe', 'back_score', 'body_weight', 'plan_id']) if (k in fields) w[k] = fields[k] ?? null;
       this.save(db);
     },
-    async deleteWorkout(id) { const db = this.load(); db.workouts = db.workouts.filter(w => w.id !== id); db.sets = db.sets.filter(s => s.workout_id !== id); this.save(db); },
-    async addSet(workout_id, exercise_id, weight, reps, duration = null, distance = null) {
+    async deleteWorkout(id) { const db = this.load(); db.workouts = db.workouts.filter(w => w.id !== id); db.sets = db.sets.filter(s => s.workout_id !== id); db.spot_scores = db.spot_scores.filter(x => x.workout_id !== id); this.save(db); },
+    async addSet(workout_id, exercise_id, weight, reps, duration = null, distance = null, rir = null) {
       const db = this.load();
       const set_no = db.sets.filter(s => s.workout_id === workout_id && s.exercise_id === exercise_id).reduce((m, s) => Math.max(m, s.set_no), 0) + 1;
-      const s = { id: this.nextId(db), workout_id, exercise_id, set_no, weight, reps, duration, distance }; db.sets.push(s); this.save(db); return s;
+      const s = { id: this.nextId(db), workout_id, exercise_id, set_no, weight, reps, duration, distance, rir }; db.sets.push(s); this.save(db); return s;
+    },
+
+    // Schwachstellen (z. B. Ellbogen) und ihr Befinden pro Training (0 = starke Beschwerden, 10 = beschwerdefrei)
+    async spots(all = false) { return this.load().spots.filter(x => all || x.active); },
+    async addSpot(name) {
+      const db = this.load(), ex = db.spots.find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (ex) { ex.active = true; this.save(db); return { id: ex.id }; }
+      const sp = { id: this.nextId(db), name, active: true }; db.spots.push(sp); this.save(db); return { id: sp.id };
+    },
+    async updateSpot(id, fields) {
+      const db = this.load(), sp = db.spots.find(x => x.id === id);
+      if (!sp) return;
+      if ('name' in fields) sp.name = fields.name;
+      if ('active' in fields) sp.active = !!fields.active;
+      this.save(db);
+    },
+    async setSpotScore(workout_id, spot_id, score) {
+      const db = this.load();
+      db.spot_scores = db.spot_scores.filter(x => !(x.workout_id === workout_id && x.spot_id === spot_id));
+      if (score != null) db.spot_scores.push({ workout_id, spot_id, score });
+      this.save(db);
     },
     async deleteSet(id) { const db = this.load(); db.sets = db.sets.filter(s => s.id !== id); this.save(db); },
 
@@ -673,6 +707,7 @@ function makeLocalStore(key, offlineIds) {
         const s = db.sets.filter(x => x.workout_id === w.id);
         return {
           id: w.id, date: w.date, rpe: w.rpe ?? null, back_score: w.back_score ?? null, body_weight: w.body_weight ?? null, note: w.note || null,
+          spots: Object.fromEntries(db.spot_scores.filter(x => x.workout_id === w.id).map(x => [x.spot_id, x.score])),
           exercises: [...new Set(s.map(x => x.exercise_id))],
           minutes: workoutDuration(w, s)?.minutes ?? null,
           volume: s.reduce((sum, x) => sum + (x.weight && x.reps && !assisted.has(x.exercise_id) ? x.weight * x.reps : 0), 0),
@@ -711,6 +746,7 @@ function makeLocalStore(key, offlineIds) {
       const used = new Set(sets.map(x => x.exercise_id));
       const order = Object.fromEntries(db.exercises.map((e, i) => [e.id, i]));
       const planById = Object.fromEntries(db.plans.map(p => [p.id, p.name]));
+      const spotName = Object.fromEntries(db.spots.map(x => [x.id, x.name]));
       const lines = ['Übungen (Name | Erfassung | Körperbereich | belastet den Rücken):'];
       for (const e of db.exercises) if (used.has(e.id)) {
         lines.push(`- ${e.name} | ${{ time: 'Zeit (teils mit Gewicht)', cardio: 'Ausdauer' }[e.mode] || (e.assisted ? 'Unterstützung in kg × Wdh. (weniger Unterstützung = stärker)' : 'Gewicht × Wdh.')} | ${AREAS[areaOf(e)][0]} | ${e.back ? 'ja' : 'nein'}`);
@@ -720,7 +756,8 @@ function makeLocalStore(key, offlineIds) {
         const s = sets.filter(x => x.workout_id === w.id).sort((a, b) => order[a.exercise_id] - order[b.exercise_id] || a.set_no - b.set_no);
         const d = workoutDuration(w, s);
         lines.push('', [fmtDate(w.date), d ? `Dauer ${d.minutes} min` : null, w.rpe ? `Tagesform ${w.rpe}/10` : null,
-          w.back_score != null ? `Rücken ${w.back_score}/10` : null, w.body_weight ? `Körpergewicht ${fmtW(w.body_weight)} kg` : null,
+          w.back_score != null ? `Rücken ${w.back_score}/10` : null,
+          ...db.spot_scores.filter(x => x.workout_id === w.id && spotName[x.spot_id]).map(x => `${spotName[x.spot_id]} ${x.score}/10`), w.body_weight ? `Körpergewicht ${fmtW(w.body_weight)} kg` : null,
           planById[w.plan_id] ? `Plan ${planById[w.plan_id]}` : null].filter(Boolean).join(' | '));
         if (w.note) lines.push(`  Notiz: ${w.note.replace(/\s+/g, ' ')}`);
         const byEx = new Map();
@@ -728,12 +765,14 @@ function makeLocalStore(key, offlineIds) {
         for (const [eid, list] of byEx) lines.push(`  ${db.exercises.find(e => e.id === eid)?.name || 'Übung'}: ${list.join(', ')}`);
         if (!s.length) lines.push('  (keine Sätze erfasst)');
       }
+      if (sets.some(x => x.rir != null)) lines.push('', 'R = Reserve: Wiederholungen, die im Satz noch möglich gewesen wären (5+ = fünf oder mehr).');
+      if (db.spot_scores.some(x => wIds.has(x.workout_id))) lines.push('Schwachstellen-Werte (z. B. Ellbogen) wie Rücken: 0 = starke Beschwerden, 10 = beschwerdefrei.');
       return lines.join('\n');
     },
     // Fortschritt: alle Rohdaten (Übungen, Trainings, Sätze)
     async raw() {
       const db = this.load();
-      return { exercises: db.exercises, workouts: db.workouts.slice().sort(this.byDate), sets: db.sets };
+      return { exercises: db.exercises, workouts: db.workouts.slice().sort(this.byDate), sets: db.sets, spots: db.spots, spot_scores: db.spot_scores };
     },
     // Export: eine Zeile pro Satz
     async exportRows() {
@@ -741,16 +780,18 @@ function makeLocalStore(key, offlineIds) {
       const exById = Object.fromEntries(db.exercises.map(e => [e.id, e]));
       const planById = Object.fromEntries(db.plans.map(p => [p.id, p.name]));
       const num = v => v == null ? '' : fmtW(v);
-      const rows = [['Datum', 'Start', 'Ende', 'Dauer (min)', 'Tagesform', 'Rückenbefinden', 'Körpergewicht (kg)', 'Plan', 'Notiz', 'Übung', 'Art', 'Bereich', 'Satz', 'Gewicht (kg)', 'Wdh.', 'Zeit (s)', 'Distanz (km)']];
+      const rows = [['Datum', 'Start', 'Ende', 'Dauer (min)', 'Tagesform', 'Rückenbefinden', 'Körpergewicht (kg)', 'Plan', 'Notiz', 'Übung', 'Art', 'Bereich', 'Satz', 'Gewicht (kg)', 'Wdh.', 'Zeit (s)', 'Distanz (km)', 'Reserve (Wdh.)', 'Schwachstellen']];
+      const spotName = Object.fromEntries(db.spots.map(x => [x.id, x.name]));
       for (const w of db.workouts.slice().sort(this.byDate)) {
         const head = [w.date, w.start_time || '', w.end_time || '', workoutDuration(w, db.sets.filter(s => s.workout_id === w.id))?.minutes ?? '',
           w.rpe ?? '', w.back_score ?? '', num(w.body_weight), planById[w.plan_id] || '', w.note || ''];
+        const spotTxt = db.spot_scores.filter(x => x.workout_id === w.id && spotName[x.spot_id]).map(x => `${spotName[x.spot_id]} ${x.score}/10`).join(', ');
         const sets = db.sets.filter(s => s.workout_id === w.id)
           .sort((a, b) => db.exercises.indexOf(exById[a.exercise_id]) - db.exercises.indexOf(exById[b.exercise_id]) || a.set_no - b.set_no);
-        if (!sets.length) rows.push([...head, '', '', '', '', '', '', '', '']);
+        if (!sets.length) rows.push([...head, '', '', '', '', '', '', '', '', '', spotTxt]);
         for (const s of sets) {
           const ex = exById[s.exercise_id];
-          rows.push([...head, ex?.name || '', { time: 'Zeit', cardio: 'Ausdauer' }[ex?.mode] || (ex?.assisted ? 'Unterstützung' : 'Gewicht'), ex ? AREAS[areaOf(ex)][0] : '', s.set_no, num(s.weight), s.reps ?? '', s.duration ?? '', num(s.distance)]);
+          rows.push([...head, ex?.name || '', { time: 'Zeit', cardio: 'Ausdauer' }[ex?.mode] || (ex?.assisted ? 'Unterstützung' : 'Gewicht'), ex ? AREAS[areaOf(ex)][0] : '', s.set_no, num(s.weight), s.reps ?? '', s.duration ?? '', num(s.distance), s.rir ?? '', spotTxt]);
         }
       }
       return rows;
@@ -826,10 +867,10 @@ const Sync = {
 
 // Mit Server: lesen und schreiben im Zwischenspeicher, Änderungen zusätzlich in die Warteschlange
 const SyncStore = { mode: 'sync' };
-for (const fn of ['exercises', 'history', 'workouts', 'overview', 'workout', 'plans', 'stats', 'analysis', 'aiText', 'exportRows', 'raw']) {
+for (const fn of ['exercises', 'history', 'workouts', 'overview', 'workout', 'plans', 'stats', 'analysis', 'aiText', 'exportRows', 'raw', 'spots']) {
   SyncStore[fn] = (...a) => Cache[fn](...Sync.translate(a, Sync.applied, false));
 }
-for (const fn of ['addExercise', 'updateExercise', 'reorderExercises', 'createWorkout', 'updateWorkout', 'deleteWorkout', 'addSet', 'deleteSet', 'createPlan', 'updatePlan', 'deletePlan']) {
+for (const fn of ['addExercise', 'updateExercise', 'reorderExercises', 'createWorkout', 'updateWorkout', 'deleteWorkout', 'addSet', 'deleteSet', 'createPlan', 'updatePlan', 'deletePlan', 'addSpot', 'updateSpot', 'setSpotScore']) {
   SyncStore[fn] = async (...a) => {
     const args = Sync.translate(a, Sync.applied, false);
     const r = await Cache[fn](...args);
@@ -944,8 +985,11 @@ const SUGGEST_MIN_REPS = 15;
 // Bei unterstützten Übungen umgekehrt: weniger Unterstützung vorschlagen.
 function suggestion(mode, prevSets, back, assisted) {
   if (mode !== 'weight' || !prevSets?.length) return null;
-  const high = prevSets.filter(s => s.weight != null && s.reps >= SUGGEST_MIN_REPS);
+  // Steigern, wenn ein Satz mehr als 14 Wdh. hatte (außer mit Reserve 0 = am Limit)
+  // oder wenn bei mindestens 8 Wdh. noch 3 oder mehr in Reserve waren
+  const high = prevSets.filter(s => s.weight != null && ((s.reps >= SUGGEST_MIN_REPS && s.rir !== 0) || (s.reps >= 8 && s.rir >= 3)));
   if (!high.length) return null;
+  const reason = s => s.reps >= SUGGEST_MIN_REPS && !(s.rir >= 3) ? 'mehr als 14 Wiederholungen' : `noch ${fmtRir(s.rir)} Wdh. in Reserve`;
   if (assisted) {
     const low = high.reduce((a, b) => b.weight < a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a);
     if (low.weight <= 0) return null;   // bereits ohne Unterstützung
@@ -954,7 +998,7 @@ function suggestion(mode, prevSets, back, assisted) {
     return {
       weight: next, reps: null, label: `${fmtW(next)} kg Unterstützung`,
       plus: `−${fmtW(step)} kg${back ? ' · Rücken: moderat' : ''}`,
-      why: `letztes Mal ${fmtW(low.weight)} kg Unterstützung × ${low.reps} – mehr als 14 Wiederholungen`,
+      why: `letztes Mal ${fmtW(low.weight)} kg Unterstützung × ${low.reps} – ${reason(low)}`,
     };
   }
   const top = high.reduce((a, b) => b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a);
@@ -963,7 +1007,7 @@ function suggestion(mode, prevSets, back, assisted) {
   return {
     weight: next, reps: null, label: `${fmtW(next)} kg`,
     plus: `+${fmtW(step)} kg${back ? ' · Rücken: moderat' : ''}`,
-    why: `letztes Mal ${fmtW(top.weight)} kg × ${top.reps} – mehr als 14 Wiederholungen`,
+    why: `letztes Mal ${fmtW(top.weight)} kg × ${top.reps} – ${reason(top)}`,
   };
 }
 
@@ -1156,8 +1200,10 @@ async function showHome() {
 async function showWorkout(id) {
   if (state.workoutId !== id) { state.open = new Set(); state.showAll = false; }
   state.workoutId = id;
-  let w, allEx, plans;
-  try { [w, allEx, plans] = await Promise.all([store.workout(id), store.exercises(true), store.plans()]); } catch (e) { return showPageError(e); }
+  let w, allEx, plans, spots;
+  try { [w, allEx, plans, spots] = await Promise.all([store.workout(id), store.exercises(true), store.plans(), store.spots()]); } catch (e) { return showPageError(e); }
+  // Schwachstellen: aktive plus solche, die in diesem Training schon bewertet sind
+  const spotScores = w.spotScores || {};
   setHeader(fmtDate(w.date), true);
 
   const setsBy = {};
@@ -1272,6 +1318,10 @@ async function showWorkout(id) {
           <div><label>${assistedOf[ex.id] ? 'Unterstützung (kg)' : 'Gewicht (kg)'}</label><input class="w" inputmode="decimal" value="${fill?.weight != null ? fmtW(fill.weight) : ''}"></div>
           <div><label>Wdh.</label><input class="r" inputmode="numeric" placeholder="optional" value="${fill?.reps ?? ''}"></div>
           <button class="primary add">+ Satz</button>
+        </div>
+        <div class="rir-row" role="radiogroup" aria-label="Reserve: Wiederholungen, die noch möglich gewesen wären">
+          <span class="rir-l">Reserve <span class="opt">(optional)</span></span>
+          ${[0, 1, 2, 3, 4, 5].map(v => `<button role="radio" aria-checked="false" data-rir="${v}">${fmtRir(v)}</button>`).join('')}
         </div>`}
         <div class="ex-foot"><button class="ghost hist">Verlauf ›</button></div>
       </div>
@@ -1296,6 +1346,14 @@ async function showWorkout(id) {
         </div>
         <div class="rpe-scale muted"><span>starke Beschwerden</span><span>beschwerdefrei</span></div>
       </div>
+      ${spots.map(sp => `
+      <div class="field"><label>${esc(sp.name)}</label>
+        <div class="rpe rpe11" role="radiogroup" aria-label="${esc(sp.name)} von 0 (starke Beschwerden) bis 10 (beschwerdefrei)">
+          ${Array.from({ length: 11 }, (_, i) => i).map(v => `<button role="radio" aria-checked="${spotScores[sp.id] === v}" class="${spotScores[sp.id] === v ? 'on' : ''}" data-sp="${sp.id}" data-sv="${v}">${v}</button>`).join('')}
+        </div>
+        <div class="rpe-scale muted"><span>starke Beschwerden</span><span>beschwerdefrei</span></div>
+      </div>`).join('')}
+      <button class="ghost copy" id="addSpotLink" style="padding-left:0;margin-top:8px">${spots.length ? 'Schwachstellen verwalten' : '+ Schwachstelle erfassen (z. B. Ellbogen)'}</button>
       <div class="field"><label for="wBw">Körpergewicht (kg)</label><input id="wBw" inputmode="decimal" placeholder="optional" value="${w.body_weight != null ? fmtW(w.body_weight) : ''}"></div>
       <div class="field"><label for="wNote">Notiz</label><textarea id="wNote" maxlength="255" placeholder="z. B. Schulter etwas müde">${esc(w.note)}</textarea></div>
     </div>
@@ -1331,6 +1389,13 @@ async function showWorkout(id) {
     await update({ back_score: next }); w.back_score = next;
     app.querySelectorAll('[data-bs]').forEach(x => { const on = Number(x.dataset.bs) === next; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
   });
+  app.querySelectorAll('[data-sp]').forEach(b => b.onclick = async () => {
+    const sp = Number(b.dataset.sp), v = Number(b.dataset.sv), next = spotScores[sp] === v ? null : v;   // nochmals antippen = entfernen
+    try { await store.setSpotScore(id, sp, next); } catch (e) { return showError(e); }
+    spotScores[sp] = next;
+    app.querySelectorAll(`[data-sp="${sp}"]`).forEach(x => { const on = Number(x.dataset.sv) === next; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+  });
+  $('#addSpotLink').onclick = () => go('#settings');
   if ($('#wPlan')) $('#wPlan').onchange = async e => { await update({ plan_id: e.target.value ? Number(e.target.value) : null }); state.showAll = false; showWorkout(id); };
   if ($('#toggleAll')) $('#toggleAll').onclick = () => { state.showAll = !state.showAll; showWorkout(id); };
 
@@ -1382,15 +1447,21 @@ async function showWorkout(id) {
         const weight = parseNum($('.w', card).value), reps = parseNum($('.r', card).value);
         if (weight === null || weight < 0) return toast('Bitte Gewicht eingeben');
         if (reps !== null && reps < 0) return toast('Bitte gültige Wiederholungen eingeben');
-        set = { weight, reps: reps ? Math.round(reps) : null, duration: null };
+        const rirBtn = card.querySelector('[data-rir].on');
+        set = { weight, reps: reps ? Math.round(reps) : null, duration: null, rir: rirBtn ? Number(rirBtn.dataset.rir) : null };
       }
       try {
-        await store.addSet(id, exId, set.weight, set.reps, set.duration, set.distance ?? null);
+        await store.addSet(id, exId, set.weight, set.reps, set.duration, set.distance ?? null, set.rir ?? null);
         if (isPr(exId, set)) toast(modeOf[exId] === 'cardio' ? 'Neuer Bestwert: längste Strecke!' : 'Neuer Bestwert!');
         if (modeOf[exId] !== 'cardio') Rest.start();   // nach Ausdauer keine Satzpause
         state.open.add(exId); showWorkout(id);
       } catch (e) { showError(e); }
     };
+    // Reserve wählen (nochmals antippen = keine Angabe); gilt für den nächsten Satz
+    card.querySelectorAll('[data-rir]').forEach(b => b.onclick = () => {
+      const on = !b.classList.contains('on');
+      card.querySelectorAll('[data-rir]').forEach(x => { x.classList.toggle('on', on && x === b); x.setAttribute('aria-checked', on && x === b); });
+    });
     $('.hist', card).onclick = () => go(`#h${exId}`);
     const copy = $('.copy', card);
     if (copy) copy.onclick = async () => {
@@ -1574,8 +1645,10 @@ const fmtHours = m => `${fmtW(Math.round(m / 6) / 10)} h`;
 
 async function showStats() {
   setHeader('Statistik', true);
-  let list, exList;
-  try { [list, exList] = await Promise.all([store.stats(), store.exercises(true)]); } catch (e) { return showPageError(e); }
+  let list, exList, spotList;
+  try { [list, exList, spotList] = await Promise.all([store.stats(), store.exercises(true), store.spots(true)]); } catch (e) { return showPageError(e); }
+  // Schwachstellen mit mindestens einem Wert (z. B. Ellbogen)
+  const spotStats = spotList.map(sp => ({ sp, scored: list.filter(t => t.spots?.[sp.id] != null).map(t => ({ ...t, score: t.spots[sp.id] })) })).filter(x => x.scored.length);
   if (!list.length) { app.innerHTML = '<div class="card empty">Noch keine Trainings erfasst.</div>'; return; }
 
   // Letzte 12 Wochen (Montag bis Sonntag), älteste zuerst
@@ -1642,6 +1715,25 @@ async function showStats() {
       <p class="muted ov-legend">Rückenbefinden in Trainings mit dieser Übung im Vergleich zum Durchschnitt (Übungen ab 3 bewerteten Trainings). Zeigt einen Zusammenhang, nicht die Ursache – hilfreich als Hinweis, worauf Sie achten können.</p>
     </div>` : `<div class="card pad muted">Ab 5 Trainings mit Rückenbefinden erscheint hier, in welchen Trainings es Ihrem Rücken eher besser oder schlechter ging – je Übung.</div>`}`
     : `<div class="card pad muted">Rückenbefinden: am Ende eines Trainings unter „Nach dem Training“ 0–10 antippen. Hier erscheinen dann der Verlauf und eine Auswertung je Übung.</div>`}
+    ${spotStats.map(({ sp, scored }) => {
+      const a = scored.reduce((t, x) => t + x.score, 0) / scored.length;
+      const rows = scored.length >= 5 ? exList.map(ex => {
+        const ts = scored.filter(t => t.exercises.includes(ex.id));
+        return ts.length >= 3 ? { ex, n: ts.length, avg: ts.reduce((t, x) => t + x.score, 0) / ts.length } : null;
+      }).filter(Boolean).sort((x, y) => x.avg - y.avg) : [];
+      return `
+    <h2>${esc(sp.name)}</h2>
+    <div class="card chart-card"><h3>${esc(sp.name)} pro Training</h3><div id="cSp${sp.id}"></div><div class="tip"></div>
+      <p class="muted chart-note">0 = starke Beschwerden, 10 = beschwerdefrei · Ø ${fmtDec(a)} · ${scored.length} ${scored.length === 1 ? 'Wert' : 'Werte'}</p></div>
+    ${rows.length ? `
+    <div class="card">
+      <table class="ov vt">
+        <thead><tr><th>Übung</th><th>Trainings</th><th>Ø ${esc(sp.name)}</th><th>ggü. Ø</th></tr></thead>
+        <tbody>${rows.map(r => { const d = r.avg - a; return `<tr><th>${esc(r.ex.name)}</th><td>${r.n}</td><td><strong>${fmtDec(r.avg)}</strong></td><td>${Math.abs(d) < 0.05 ? '=' : d > 0 ? `↑ +${fmtDec(d)}` : `<span class="overdue-tag">↓ −${fmtDec(-d)}</span>`}</td></tr>`; }).join('')}</tbody>
+      </table>
+      <p class="muted ov-legend">Befinden in Trainings mit dieser Übung im Vergleich zum Durchschnitt, die ungünstigsten zuerst (Übungen ab 3 bewerteten Trainings). Zeigt einen Zusammenhang, nicht die Ursache.</p>
+    </div>` : `<div class="card pad muted">Ab 5 bewerteten Trainings erscheint hier, bei welchen Übungen der Wert „${esc(sp.name)}“ eher besser oder schlechter war.</div>`}`;
+    }).join('')}
     ${notes.length ? `
     <h2>Notizen</h2>
     <div class="card pad"><ul class="notes">${notes.map(t => `<li><strong>${fmtShort(t.date)}</strong> ${esc(t.note)}</li>`).join('')}</ul></div>` : ''}`;
@@ -1659,6 +1751,8 @@ async function showStats() {
     { fmt: v => `${v}/10`, axisFmt: v => String(v), steps: [1, 2], range: [0, 10], label: 'Tagesform pro Training' });
   if (withBack.length) drawChart($('#cBack'), tipOf('cBack'), withBack.map(t => ({ date: t.date, max: t.back_score })),
     { fmt: v => `${v}/10`, axisFmt: v => String(v), steps: [1, 2, 5], range: [0, 10], label: 'Rückenbefinden pro Training' });
+  for (const { sp, scored } of spotStats) drawChart($(`#cSp${sp.id}`), tipOf(`cSp${sp.id}`), scored.map(t => ({ date: t.date, max: t.score })),
+    { fmt: v => `${v}/10`, axisFmt: v => String(v), steps: [1, 2, 5], range: [0, 10], label: `${sp.name} pro Training` });
   if (withBw.length) drawChart($('#cBw'), tipOf('cBw'), withBw.map(t => ({ date: t.date, max: t.body_weight })),
     { fmt: v => `${fmtW(v)} kg`, axisFmt: fmtW, steps: [0.5, 1, 2, 5, 10], label: 'Körpergewicht' });
 }
@@ -2503,6 +2597,8 @@ async function showAi() {
 // ---------- Ansicht: Einstellungen & Daten ----------
 async function showSettings() {
   setHeader('Einstellungen', true);
+  let spotsAll = [];
+  try { spotsAll = await store.spots(true); } catch {}
   const seg = (name, opts, cur) => `<div class="seg wrap" role="radiogroup">${opts.map(([v, l]) =>
     `<label><input type="radio" name="${name}" value="${v}" ${String(v) === String(cur) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
   const syncInfo = store === SyncStore
@@ -2526,7 +2622,14 @@ async function showSettings() {
     <div class="card pad">
       <label>Steigerung beim Vorschlag</label>
       ${seg('step', [[1, '1 kg'], [1.25, '1,25 kg'], [2.5, '2,5 kg'], [5, '5 kg']], settings.step)}
-      <p class="muted hint">Hatte beim letzten Mal ein Satz mehr als 14 Wiederholungen, schlägt die App so viel mehr Gewicht vor. Bei Übungen, die unter „Übungen“ als „Rücken“ markiert sind, nur die Hälfte.</p>
+      <p class="muted hint">Hatte beim letzten Mal ein Satz mehr als 14 Wiederholungen oder bei mindestens 8 Wiederholungen noch 3 oder mehr in Reserve, schlägt die App so viel mehr Gewicht vor. Ein Satz mit Reserve 0 (am Limit) löst keinen Vorschlag aus. Bei Übungen, die unter „Übungen“ als „Rücken“ markiert sind, nur die Hälfte.</p>
+    </div>
+    <div class="card pad" id="spotsCard">
+      <label>Schwachstellen</label>
+      ${spotsAll.filter(x => x.active).map(x => `<div class="spot-row" data-spot="${x.id}"><input class="sp-nm" value="${esc(x.name)}" maxlength="50" aria-label="Name"><button class="sp-hide">Ausblenden</button></div>`).join('')}
+      <div class="row" style="margin-top:8px"><input id="newSpot" placeholder="z. B. Ellbogen, Knie, Schulter" maxlength="50"><button class="primary" id="addSpot">Hinzufügen</button></div>
+      ${spotsAll.some(x => !x.active) ? `<p class="hint">Ausgeblendet: ${spotsAll.filter(x => !x.active).map(x => `<button class="ghost copy sp-show" data-spot="${x.id}" style="padding:4px 6px;min-height:0">${esc(x.name)}</button>`).join(' ')}</p>` : ''}
+      <p class="muted hint">Jede Schwachstelle erscheint im Training unter „Nach dem Training“ mit einer Skala von 0 (starke Beschwerden) bis 10 (beschwerdefrei) – wie das Rückenbefinden. Die Statistik zeigt dann den Verlauf und in welchen Trainings es eher besser oder schlechter ging. Ausgeblendete behalten ihre Werte.</p>
     </div>
     <div class="card pad">
       <label>Daten</label>
@@ -2539,6 +2642,21 @@ async function showSettings() {
   app.querySelectorAll('input[name="rest"]').forEach(r => r.onchange = () => { settings.rest = Number(r.value); saveSettings(); toast(settings.rest ? `Pause: ${fmtClock(settings.rest)} min` : 'Pausentimer aus'); });
   app.querySelectorAll('input[name="overdue"]').forEach(r => r.onchange = () => { settings.overdue = Number(r.value); saveSettings(); toast(`Übersicht: letzte ${settings.overdue} Trainings`); });
   app.querySelectorAll('input[name="step"]').forEach(r => r.onchange = () => { settings.step = Number(r.value); saveSettings(); toast(`Steigerung: ${fmtW(settings.step)} kg`); });
+  $('#addSpot').onclick = async () => {
+    const name = $('#newSpot').value.trim();
+    if (!name) return toast('Bitte einen Namen eingeben');
+    try { await store.addSpot(name); toast(`„${name}“ hinzugefügt`); await showSettings(); $('#spotsCard').scrollIntoView({ block: 'center' }); } catch (e) { showError(e); }
+  };
+  app.querySelectorAll('.spot-row').forEach(row => {
+    const sid = Number(row.dataset.spot), nm = $('.sp-nm', row), old = nm.value;
+    nm.onchange = async () => {
+      const name = nm.value.trim();
+      if (!name) { nm.value = old; return; }
+      try { await store.updateSpot(sid, { name }); toast('Gespeichert'); } catch (e) { nm.value = old; showError(e); }
+    };
+    $('.sp-hide', row).onclick = async () => { try { await store.updateSpot(sid, { active: false }); showSettings(); } catch (e) { showError(e); } };
+  });
+  app.querySelectorAll('.sp-show').forEach(b => b.onclick = async () => { try { await store.updateSpot(Number(b.dataset.spot), { active: true }); showSettings(); } catch (e) { showError(e); } });
   if ($('#syncNow')) $('#syncNow').onclick = async () => { $('#syncNow').disabled = true; await Sync.sync(); toast(Sync.online ? 'Abgeglichen' : 'Server nicht erreichbar'); showSettings(); };
   $('#exportCsv').onclick = async () => {
     try { downloadCsv(await store.exportRows()); } catch (e) { showError(e); }

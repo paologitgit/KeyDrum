@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Körperbereiche für die Auswertung „Balance“
 const AREAS = ['pull_v', 'pull_h', 'push_h', 'push_v', 'shoulder_arms', 'hinge', 'legs', 'core', 'relief', 'cardio', 'other'];
 // Version der Schnittstelle – index.html prüft, ob der Server aktuell genug ist
-const API_VERSION = 10;
+const API_VERSION = 11;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -78,6 +78,8 @@ function ensureSchema(PDO $db): void {
         $hasBack = $hasColumn('exercises', 'back');
         $hasAssisted = $hasColumn('exercises', 'assisted');
         $hasArea = $hasColumn('exercises', 'area');
+        $hasRir = $hasColumn('sets', 'rir');
+        $hasSpots = (bool)$db->query("SHOW TABLES LIKE 'weak_spots'")->fetch();
     } catch (PDOException $e) {
         return; // Tabellen fehlen – wird später mit klarer Meldung gemeldet
     }
@@ -113,6 +115,28 @@ function ensureSchema(PDO $db): void {
             // Übungen mit Rücken-Belastung: moderatere Steigerungsvorschläge. Vorbelegung nach Namen.
             $db->exec('ALTER TABLE exercises ADD COLUMN back TINYINT(1) NOT NULL DEFAULT 0 AFTER mode');
             $db->exec("UPDATE exercises SET back = 1 WHERE mode = 'weight' AND (name LIKE '%dead%' OR name LIKE '%kreuzheb%' OR name LIKE '%lat%' OR name LIKE '%rudern%' OR name LIKE '%row%' OR name LIKE '%pull%' OR name LIKE '%klimm%' OR name LIKE 'rücken%' OR name LIKE '% rücken%' OR name LIKE '%butterfly reverse%' OR name LIKE '%reverse fly%' OR name LIKE '%hyperext%')");
+        }
+        if (!$hasRir) {
+            // Reserve: Wiederholungen, die im Satz noch möglich gewesen wären
+            $db->exec('ALTER TABLE sets ADD COLUMN rir TINYINT UNSIGNED NULL AFTER distance_km');
+        }
+        if (!$hasSpots) {
+            // Schwachstellen (z. B. Ellbogen) mit Befinden 0–10 pro Training
+            $db->exec("CREATE TABLE IF NOT EXISTS weak_spots (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(50) NOT NULL,
+                active TINYINT(1) NOT NULL DEFAULT 1,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_spot_name (name)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $db->exec("CREATE TABLE IF NOT EXISTS workout_spots (
+                workout_id INT UNSIGNED NOT NULL,
+                spot_id INT UNSIGNED NOT NULL,
+                score TINYINT UNSIGNED NOT NULL,
+                PRIMARY KEY (workout_id, spot_id),
+                CONSTRAINT fk_ws_workout FOREIGN KEY (workout_id) REFERENCES workouts(id) ON DELETE CASCADE,
+                CONSTRAINT fk_ws_spot FOREIGN KEY (spot_id) REFERENCES weak_spots(id) ON DELETE CASCADE
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         }
         if (!$hasPlans) {
             $db->exec("CREATE TABLE IF NOT EXISTS plans (
@@ -248,6 +272,7 @@ function setRow(array $r): array {
         'reps'     => $r['reps'] === null ? null : (int)$r['reps'],
         'duration' => $r['duration_s'] === null ? null : (int)$r['duration_s'],
         'distance' => ($r['distance_km'] ?? null) === null ? null : (float)$r['distance_km'],
+        'rir'      => ($r['rir'] ?? null) === null ? null : (int)$r['rir'],
     ];
 }
 
@@ -486,7 +511,9 @@ try {
             // Alle Daten auf einmal – Grundlage für den Offline-Modus der App
             $ex = $db->query('SELECT id, name, mode, back, assisted, area, active FROM exercises ORDER BY sort_order, name')->fetchAll();
             $wk = $db->query('SELECT id, workout_date, start_time, end_time, note, rpe, back_score, body_weight, plan_id FROM workouts')->fetchAll();
-            $st = $db->query('SELECT id, workout_id, exercise_id, set_no, weight_kg, reps, duration_s, distance_km FROM sets')->fetchAll();
+            $st = $db->query('SELECT id, workout_id, exercise_id, set_no, weight_kg, reps, duration_s, distance_km, rir FROM sets')->fetchAll();
+            $sp = $db->query('SELECT id, name, active FROM weak_spots ORDER BY id')->fetchAll();
+            $ws = $db->query('SELECT workout_id, spot_id, score FROM workout_spots')->fetchAll();
             $pl = $db->query('SELECT id, name FROM plans ORDER BY name')->fetchAll();
             $pe = [];
             foreach ($db->query('SELECT plan_id, exercise_id FROM plan_exercises') as $r) $pe[(int)$r['plan_id']][] = (int)$r['exercise_id'];
@@ -503,7 +530,48 @@ try {
                     'id' => (int)$r['id'], 'workout_id' => (int)$r['workout_id'], 'exercise_id' => (int)$r['exercise_id'], 'set_no' => (int)$r['set_no'],
                 ] + setRow($r), $st),
                 'plans' => array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'exercises' => $pe[(int)$r['id']] ?? []], $pl),
+                'spots' => array_map(fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'active' => (bool)$r['active']], $sp),
+                'spot_scores' => array_map(fn($r) => ['workout_id' => (int)$r['workout_id'], 'spot_id' => (int)$r['spot_id'], 'score' => (int)$r['score']], $ws),
             ]);
+
+        case 'spot_add':
+            if (!$isPost) fail('POST erforderlich', 405);
+            $name = trim((string)($in['name'] ?? ''));
+            if ($name === '' || textLength($name) > 50) fail('Ungültiger Name (max. 50 Zeichen)');
+            $st = $db->prepare('SELECT id FROM weak_spots WHERE name = ?');
+            $st->execute([$name]);
+            if ($sid = $st->fetchColumn()) {
+                $db->prepare('UPDATE weak_spots SET active = 1 WHERE id = ?')->execute([$sid]);
+                out(['id' => (int)$sid]);
+            }
+            $db->prepare('INSERT INTO weak_spots (name) VALUES (?)')->execute([$name]);
+            out(['id' => (int)$db->lastInsertId()]);
+
+        case 'spot_update':
+            if (!$isPost) fail('POST erforderlich', 405);
+            $sid = intParam($in, 'id');
+            if (array_key_exists('name', $in)) {
+                $name = trim((string)$in['name']);
+                if ($name === '' || textLength($name) > 50) fail('Ungültiger Name (max. 50 Zeichen)');
+                $db->prepare('UPDATE weak_spots SET name = ? WHERE id = ?')->execute([$name, $sid]);
+            }
+            if (array_key_exists('active', $in)) $db->prepare('UPDATE weak_spots SET active = ? WHERE id = ?')->execute([$in['active'] ? 1 : 0, $sid]);
+            out(['ok' => true]);
+
+        case 'spot_score':
+            // Befinden einer Schwachstelle in einem Training: 0 (starke Beschwerden) – 10 (beschwerdefrei), null = entfernen
+            if (!$isPost) fail('POST erforderlich', 405);
+            $wid = intParam($in, 'workout_id');
+            $sid = intParam($in, 'spot_id');
+            $sc = $in['score'] ?? null;
+            if ($sc === null || $sc === '') {
+                $db->prepare('DELETE FROM workout_spots WHERE workout_id = ? AND spot_id = ?')->execute([$wid, $sid]);
+            } else {
+                if (!is_numeric($sc) || $sc < 0 || $sc > 10) fail('Wert muss zwischen 0 und 10 liegen');
+                $db->prepare('INSERT INTO workout_spots (workout_id, spot_id, score) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE score = VALUES(score)')
+                   ->execute([$wid, $sid, (int)$sc]);
+            }
+            out(['ok' => true]);
 
         case 'plan_create':
             if (!$isPost) fail('POST erforderlich', 405);
@@ -558,13 +626,15 @@ try {
             if ($duration !== null && (!is_numeric($duration) || $duration <= 0 || $duration > 86400)) fail('Ungültige Zeit');
             $reps = $has('reps') ? (int)$in['reps'] : null;
             if ($reps !== null && ($reps < 0 || $reps > 1000)) fail('Ungültige Wiederholungen');
+            $rir = $has('rir') ? (int)$in['rir'] : null;
+            if ($rir !== null && ($rir < 0 || $rir > 10)) fail('Ungültige Reserve');
             $db->beginTransaction();
             $n = $db->prepare('SELECT COALESCE(MAX(set_no), 0) + 1 FROM sets WHERE workout_id = ? AND exercise_id = ? FOR UPDATE');
             $n->execute([$wid, $eid]);
             $setNo = (int)$n->fetchColumn();
-            $db->prepare('INSERT INTO sets (workout_id, exercise_id, set_no, weight_kg, reps, duration_s, distance_km) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            $db->prepare('INSERT INTO sets (workout_id, exercise_id, set_no, weight_kg, reps, duration_s, distance_km, rir) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
                ->execute([$wid, $eid, $setNo, $weight === null ? null : (float)$weight, $reps,
-                          $duration === null ? null : (int)$duration, $distance === null ? null : (float)$distance]);
+                          $duration === null ? null : (int)$duration, $distance === null ? null : (float)$distance, $rir]);
             $id = (int)$db->lastInsertId();
             $db->commit();
             out(['id' => $id, 'set_no' => $setNo]);

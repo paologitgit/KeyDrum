@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS sets (
   reps         SMALLINT UNSIGNED NULL,
   duration_s   INT UNSIGNED NULL,
   distance_km  DECIMAL(7,2) NULL,
+  rir          TINYINT UNSIGNED NULL,              -- Reserve: noch mögliche Wiederholungen
   created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_sets_exercise (exercise_id, workout_id),
   CONSTRAINT fk_sets_workout  FOREIGN KEY (workout_id)  REFERENCES workouts(id)  ON DELETE CASCADE,
@@ -57,6 +58,23 @@ CREATE TABLE IF NOT EXISTS plan_exercises (
   PRIMARY KEY (plan_id, exercise_id),
   CONSTRAINT fk_pe_plan     FOREIGN KEY (plan_id)     REFERENCES plans(id)     ON DELETE CASCADE,
   CONSTRAINT fk_pe_exercise FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS weak_spots (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(50) NOT NULL,                   -- z. B. Ellbogen
+  active      TINYINT(1) NOT NULL DEFAULT 1,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_spot_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workout_spots (
+  workout_id  INT UNSIGNED NOT NULL,
+  spot_id     INT UNSIGNED NOT NULL,
+  score       TINYINT UNSIGNED NOT NULL,              -- 0 (starke Beschwerden) – 10 (beschwerdefrei)
+  PRIMARY KEY (workout_id, spot_id),
+  CONSTRAINT fk_ws_workout FOREIGN KEY (workout_id) REFERENCES workouts(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ws_spot    FOREIGN KEY (spot_id)    REFERENCES weak_spots(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO exercises (name, sort_order) VALUES
